@@ -2683,69 +2683,80 @@ input[type='checkbox'] {
   opacity: 0.3;
 }
 
-/* --- Нижняя панель вкладок: плавающая пилюля --- */
+/* --- Нижняя панель вкладок ---
+   Сплошная полоса у нижнего края: страница уходит под неё, а не просвечивает
+   вокруг. Внутри — пилюля с круглыми иконками, открытая вкладка — с подписью. */
 
 .with-tabbar {
-  padding-bottom: calc(92px + var(--safe-bottom));
+  padding-bottom: calc(84px + var(--safe-bottom));
 }
 
 .with-tabbar .main-button {
-  bottom: calc(92px + var(--safe-bottom));
+  bottom: calc(84px + var(--safe-bottom));
 }
 
 .tabbar {
-  left: 12px;
-  right: 12px;
-  bottom: var(--safe-bottom);
-  max-width: 560px;
-  margin: 0 auto;
-  padding: 7px;
-  border: 0;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--section-bg) 88%, transparent);
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--text) 7%, transparent),
-    0 12px 32px rgb(0 0 0 / 0.6);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  padding: 8px 12px var(--safe-bottom);
+  border-top: 0;
+  background: var(--bg);
 }
 
 .tabbar-inner {
+  justify-content: space-between;
   gap: 6px;
+  max-width: 560px;
+  padding: 6px;
+  border-radius: 999px;
+  background: var(--section-bg);
 }
 
-/* Неактивная вкладка — круглая иконка; подпись скрыта (font-size: 0), но читается экранным диктором. */
+/* Неактивная вкладка — круг, иконка точно по центру. */
 .tabbar-item {
-  flex: 0 0 auto;
+  flex: 0 0 48px;
   flex-direction: row;
+  align-items: center;
   justify-content: center;
   gap: 8px;
-  width: 48px;
   height: 48px;
   padding: 0;
   border-radius: 999px;
   background: var(--surface);
   color: var(--text);
-  font-size: 0;
   white-space: nowrap;
   transition:
     background-color 0.2s,
     color 0.2s;
 }
 
-/* Активная — пилюля с подписью, занимает свободное место. */
+/* Подпись неактивной вкладки не видна и не занимает места, но читается экранным диктором. */
+.tabbar-item:not(.active) .tabbar-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* Открытая — пилюля с иконкой и подписью по центру, занимает свободное место. */
 .tabbar-item.active {
   flex: 1 1 auto;
-  width: auto;
   min-width: 0;
-  padding: 0 16px;
+  padding: 0 14px;
   background: var(--accent);
   color: var(--accent-text);
   font-size: 14px;
   font-weight: 600;
 }
 
+.tabbar-item.active .tabbar-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Иконка не сжимается рядом с длинной подписью. */
 .tabbar-item svg {
+  flex: 0 0 22px;
   width: 22px;
   height: 22px;
 }
@@ -2755,4 +2766,24 @@ input[type='checkbox'] {
   left: auto;
   right: -2px;
   box-shadow: 0 0 0 2px var(--section-bg);
+}
+
+/* --- Подписи полей ---
+   У сильно скруглённого поля текст начинается с отступом; подпись над полем и подсказка
+   под ним — на той же линии, а не у самого края. Отступ даёт сама подпись (label),
+   поле возвращается к краю отрицательным отступом. */
+
+label:not(.checkbox, .pick, .social-field) {
+  padding-left: 14px;
+}
+
+label:not(.checkbox, .pick, .social-field)
+  > :is(input:not([type='checkbox']), select, textarea, .select-trigger) {
+  width: calc(100% + 14px);
+  margin-left: -14px;
+}
+
+.field-group > .field-label,
+.field-group > .field-hint {
+  padding-left: 14px;
 }

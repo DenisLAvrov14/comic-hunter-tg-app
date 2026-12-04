@@ -172,7 +172,7 @@ function TabBar({ tabs }: { tabs: Tab[] }) {
             aria-current={tab.path === pathname ? 'page' : undefined}
           >
             <Icon name={tab.icon} />
-            {tab.label}
+            <span className="tabbar-label">{tab.label}</span>
             {tab.badge && <Count n={badges.data?.[tab.badge] ?? 0} className="tabbar-badge" />}
           </Link>
         ))}
