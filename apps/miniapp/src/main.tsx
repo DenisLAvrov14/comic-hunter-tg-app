@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { App } from './App';
 import { AuthProvider } from './auth';
 import { initTelegram } from './telegram';
+import '@fontsource-variable/manrope';
 import './styles.css';
 
 const tg = initTelegram();

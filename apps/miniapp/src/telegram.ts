@@ -25,6 +25,9 @@ export interface TelegramEnv {
 
 let inTelegram = false;
 
+/** Фон приложения — совпадает с --bg в styles.css. */
+const APP_BG = '#0e0e0e';
+
 /** Инициализирует SDK, если приложение открыто внутри Telegram. */
 export function initTelegram(): TelegramEnv {
   scrollFocusedFieldIntoView();
@@ -33,15 +36,14 @@ export function initTelegram(): TelegramEnv {
   init();
   inTelegram = true;
   themeParams.mountSync.ifAvailable();
-  themeParams.bindCssVars.ifAvailable();
-  // Нативные поля (дата, время, списки) красятся по теме Telegram, а не по теме системы:
-  // иначе в тёмном Telegram на светлой Windows значок календаря получается чёрным.
-  const applyScheme = () => {
-    document.documentElement.dataset.theme = themeParams.isDark() ? 'dark' : 'light';
-  };
-  applyScheme();
-  themeParams.isDark.sub(applyScheme);
+  // У приложения своя тёмная тема (styles.css), цвета Telegram не подставляем.
+  // Нативные поля (дата, время, списки) — тоже тёмные.
+  document.documentElement.dataset.theme = 'dark';
   miniApp.mountSync.ifAvailable();
+  // Шапка, фон и нижняя панель Telegram — в цвет фона приложения.
+  miniApp.setHeaderColor.ifAvailable(APP_BG);
+  miniApp.setBackgroundColor.ifAvailable(APP_BG);
+  miniApp.setBottomBarColor.ifAvailable(APP_BG);
   backButton.mount.ifAvailable();
   swipeBehavior.mount.ifAvailable();
   if (mainButton.mount.isAvailable()) mainButton.mount();

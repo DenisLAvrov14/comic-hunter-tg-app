@@ -1,36 +1,25 @@
-/* Цвета берутся из themeParams Telegram (bindCssVars); значения по умолчанию — для браузера. */
+/* Своя тёмная тема (не из Telegram): почти чёрный фон, графитовые карточки,
+   лаймовый акцент и коралловый второй цвет. Фон продублирован в telegram.ts (APP_BG). */
 :root {
-  --bg: var(--tg-theme-bg-color, #ffffff);
-  --text: var(--tg-theme-text-color, #1c1c1e);
-  --hint: var(--tg-theme-hint-color, #8e8e93);
-  --link: var(--tg-theme-link-color, #2481cc);
-  --button: var(--tg-theme-button-color, #2481cc);
-  --button-text: var(--tg-theme-button-text-color, #ffffff);
-  --section-bg: var(--tg-theme-secondary-bg-color, #f2f2f7);
-  --danger: var(--tg-theme-destructive-text-color, #e53935);
+  --bg: #0e0e0e;
+  --text: #f4f4f2;
+  --hint: #8b8b8b;
+  --link: #e4f26b;
+  --button: #e4f26b;
+  --button-text: #121212;
+  --section-bg: #1c1c1c;
+  --surface: #2a2a2a;
+  --accent: #e4f26b;
+  --accent-text: #121212;
+  --coral: #f2998e;
+  --danger: #f2877b;
+  --radius-card: 26px;
+  --radius-field: 16px;
   /* Отступ снизу: системная зона (полоска «домой») плюс небольшой запас, чтобы вкладки не липли к краю. */
   --safe-bottom: calc(
     max(env(safe-area-inset-bottom, 0px), var(--tg-viewport-safe-area-inset-bottom, 0px)) + 10px
   );
-  color-scheme: light dark;
-}
-
-/* В Telegram тема задаётся явно (telegram.ts): по ней красятся нативные поля и списки. */
-:root[data-theme='dark'] {
   color-scheme: dark;
-}
-
-:root[data-theme='light'] {
-  color-scheme: light;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: var(--tg-theme-bg-color, #17212b);
-    --text: var(--tg-theme-text-color, #f5f5f5);
-    --hint: var(--tg-theme-hint-color, #708499);
-    --section-bg: var(--tg-theme-secondary-bg-color, #232e3c);
-  }
 }
 
 * {
@@ -43,7 +32,8 @@ body {
   background: var(--bg);
   color: var(--text);
   font:
-    16px/1.4 -apple-system,
+    16px/1.4 'Manrope Variable',
+    -apple-system,
     BlinkMacSystemFont,
     'Segoe UI',
     Roboto,
@@ -2326,4 +2316,443 @@ button.venue-stat-map {
 .picker-column .select-option[aria-selected='true'] {
   background: var(--button);
   color: var(--button-text);
+}
+
+/* ============================================================================
+   Оформление: тёмная тема с лаймовым акцентом.
+   Форма элементов поверх базовых стилей выше: крупные скругления карточек,
+   кнопки-пилюли, круглые иконки, плавающая панель вкладок, календарь кругами.
+   ========================================================================== */
+
+body {
+  letter-spacing: -0.005em;
+  -webkit-font-smoothing: antialiased;
+}
+
+#root {
+  padding: 20px 16px 16px;
+}
+
+h1 {
+  margin: 4px 0 8px;
+  font-size: 30px;
+  font-weight: 500;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+}
+
+h2 {
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+/* Карточки и строки списков — крупное скругление. */
+.card,
+.list > li,
+.list > a,
+.event-card,
+.map-event,
+.lineup-row,
+.next-gig,
+.notice-success {
+  border-radius: var(--radius-card);
+}
+
+.card,
+.event-card,
+.list > li,
+.list > a {
+  padding: 18px 20px;
+}
+
+.card .event-card {
+  padding: 0;
+}
+
+/* Кнопки — пилюли. */
+button,
+.button-link {
+  min-height: 46px;
+  padding: 12px 18px;
+  border-radius: 999px;
+}
+
+/* Второстепенная — графитовая пилюля, без рамки. */
+button.secondary,
+button.outline,
+.button-link.secondary {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: none;
+}
+
+button.danger,
+button.secondary.danger-text,
+button.outline.danger-text {
+  background: color-mix(in srgb, var(--danger) 16%, transparent);
+  color: var(--danger);
+  box-shadow: none;
+}
+
+@media (hover: hover) {
+  button.secondary:not(:disabled):hover,
+  button.outline:not(:disabled):hover,
+  .button-link.secondary:hover {
+    background: color-mix(in srgb, var(--text) 16%, var(--section-bg));
+  }
+}
+
+button.link-button {
+  min-height: 0;
+  padding: 4px 0;
+  border-radius: 0;
+}
+
+/* Квадратные кнопки с иконкой — круглые. */
+button.icon-button,
+button.nav-arrow {
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--text);
+}
+
+button.nav-arrow {
+  width: 46px;
+  height: 46px;
+  min-height: 0;
+  padding: 0;
+}
+
+.month-nav {
+  grid-template-columns: 46px 1fr 46px;
+}
+
+/* Поля: мягкое скругление, без резкой рамки. */
+input,
+select,
+.select-trigger,
+textarea {
+  border-color: color-mix(in srgb, var(--text) 9%, transparent);
+  border-radius: var(--radius-field);
+  padding-left: 14px;
+  padding-right: 14px;
+}
+
+input:not([type='checkbox'], [type='file']),
+select,
+.select-trigger {
+  height: 48px;
+}
+
+input:not([type='checkbox'], [type='file'], .select-search):focus,
+select:focus,
+textarea:focus,
+.select-trigger[aria-expanded='true'] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+input[type='checkbox'] {
+  accent-color: var(--accent);
+}
+
+/* Вкладки и чипы — пилюли; выбранная — светлая, как «Edit Calendar» в макете. */
+.tabs {
+  padding: 5px;
+  border-radius: 999px;
+}
+
+.tab {
+  min-height: 38px;
+  border-radius: 999px;
+  color: var(--hint);
+  font-weight: 600;
+}
+
+.tab.active,
+.role-switch .tab.active {
+  background: var(--text);
+  color: var(--bg);
+}
+
+.chip {
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--surface);
+}
+
+.chip.active {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.chip-grid > .chip {
+  border-radius: 999px;
+}
+
+.choice,
+.pick {
+  border-radius: 20px;
+}
+
+.choice.selected,
+.pick.selected {
+  border-color: var(--accent);
+}
+
+.badge,
+.event-facts > span,
+.tag {
+  border-radius: 999px;
+}
+
+.event-facts > span {
+  padding: 5px 12px;
+}
+
+.count,
+.tabbar-badge,
+.menu-badge,
+.badge-count {
+  color: var(--accent-text);
+}
+
+.count {
+  background: var(--accent);
+}
+
+.role-badge,
+.tabbar-badge,
+.menu-badge,
+.badge-count {
+  background: var(--coral);
+}
+
+/* Строки состава и выступающих. */
+.lineup > li,
+.performer {
+  border-radius: 18px;
+}
+
+.performers .comedian-card {
+  border-radius: 0 0 18px 18px;
+}
+
+/* Ближайшее выступление — лаймовая плашка. */
+.next-gig {
+  padding: 16px 20px;
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.success,
+.notice-success strong {
+  color: var(--accent);
+}
+
+.notice-success {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+.event-card.busy {
+  background: var(--surface);
+}
+
+.event-card.manual {
+  background: color-mix(in srgb, var(--coral) 18%, var(--section-bg));
+}
+
+.dot.manual_gig {
+  background: var(--coral);
+}
+
+.warning {
+  border-radius: 16px;
+}
+
+/* Панель массовых действий в составе. */
+.bulk {
+  border-radius: 20px;
+  background: var(--section-bg);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.5);
+}
+
+/* Карточка площадки. */
+.venue-card {
+  --inner-radius: 18px;
+  border-radius: 28px;
+  box-shadow: none;
+}
+
+.venue-card-name {
+  font-weight: 700;
+}
+
+.venue-afisha-item {
+  border-radius: 16px;
+}
+
+/* Выпадающий список и выбор даты на компьютере. */
+.select-popover {
+  border-radius: 20px;
+  background: var(--section-bg);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--text) 8%, transparent),
+    0 16px 40px rgb(0 0 0 / 0.6);
+}
+
+.select-option {
+  border-radius: 12px;
+}
+
+.picker .picker-day {
+  border-radius: 50%;
+}
+
+.picker .picker-day.selected,
+.picker-column .select-option[aria-selected='true'] {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+/* --- Календарь: месяц кругами --- */
+
+.month {
+  gap: 6px;
+}
+
+.month .weekday {
+  padding-bottom: 2px;
+}
+
+.month .cell {
+  justify-content: center;
+  aspect-ratio: 1;
+  min-height: 0;
+  padding: 0;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 14%, transparent);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+/* Цвет дня говорит сам за себя — точки не нужны. */
+.month .cell .dots {
+  display: none;
+}
+
+.month .cell.has-gig {
+  background: var(--accent);
+  color: var(--accent-text);
+  box-shadow: none;
+}
+
+.month .cell.has-manual {
+  background: var(--coral);
+  color: var(--accent-text);
+  box-shadow: none;
+}
+
+.month .cell.has-busy {
+  background: var(--surface);
+  color: var(--hint);
+  box-shadow: none;
+}
+
+.month .cell.today {
+  color: var(--accent);
+  font-weight: 800;
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.month .cell.today.has-gig,
+.month .cell.today.has-manual {
+  color: var(--accent-text);
+  box-shadow: inset 0 0 0 2px var(--bg);
+}
+
+.month .cell.selected {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+.month .cell.other {
+  opacity: 0.3;
+}
+
+/* --- Нижняя панель вкладок: плавающая пилюля --- */
+
+.with-tabbar {
+  padding-bottom: calc(92px + var(--safe-bottom));
+}
+
+.with-tabbar .main-button {
+  bottom: calc(92px + var(--safe-bottom));
+}
+
+.tabbar {
+  left: 12px;
+  right: 12px;
+  bottom: var(--safe-bottom);
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 7px;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--section-bg) 88%, transparent);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--text) 7%, transparent),
+    0 12px 32px rgb(0 0 0 / 0.6);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.tabbar-inner {
+  gap: 6px;
+}
+
+/* Неактивная вкладка — круглая иконка; подпись скрыта (font-size: 0), но читается экранным диктором. */
+.tabbar-item {
+  flex: 0 0 auto;
+  flex-direction: row;
+  justify-content: center;
+  gap: 8px;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0;
+  white-space: nowrap;
+  transition:
+    background-color 0.2s,
+    color 0.2s;
+}
+
+/* Активная — пилюля с подписью, занимает свободное место. */
+.tabbar-item.active {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+  padding: 0 16px;
+  background: var(--accent);
+  color: var(--accent-text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.tabbar-item svg {
+  width: 22px;
+  height: 22px;
+}
+
+.tabbar-badge {
+  top: -2px;
+  left: auto;
+  right: -2px;
+  box-shadow: 0 0 0 2px var(--section-bg);
 }

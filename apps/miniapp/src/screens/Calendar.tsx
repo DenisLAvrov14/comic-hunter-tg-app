@@ -285,6 +285,14 @@ function MonthGrid({
             d.slice(0, 7) !== month ? 'other' : '',
             d === today ? 'today' : '',
             d === selected ? 'selected' : '',
+            // День закрашивается по главному в нём: выступление, своё выступление, занятость.
+            items.some((it) => it.type === 'gig')
+              ? 'has-gig'
+              : items.some((it) => it.type === 'manual_gig')
+                ? 'has-manual'
+                : items.length > 0
+                  ? 'has-busy'
+                  : '',
           ].join(' ');
           return (
             <button key={d} className={cls} onClick={() => onSelect(d)}>
