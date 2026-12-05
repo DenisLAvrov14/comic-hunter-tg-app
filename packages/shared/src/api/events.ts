@@ -200,7 +200,7 @@ export type ParticipationActionRequest = z.infer<typeof ParticipationActionReque
 
 /** Детали ошибки CONFLICT_SCHEDULE: с чем пересекается. */
 export const ScheduleConflict = z.object({
-  kind: z.enum(['gig', 'busy', 'manual_gig']),
+  kind: z.enum(['gig', 'busy', 'manual_gig', 'external']),
   title: z.string(),
   venue: z.string().nullable(),
   start: z.string(),

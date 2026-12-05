@@ -42,9 +42,17 @@ export const CalendarBusy = z.object({
 });
 export type CalendarBusy = z.infer<typeof CalendarBusy>;
 
+/** Занятость из Google Календаря: только время, без названий. */
+export const CalendarExternal = z.object({
+  type: z.literal('external'),
+  startsAt: z.string(),
+  endsAt: z.string(),
+});
+export type CalendarExternal = z.infer<typeof CalendarExternal>;
+
 export const CalendarResponse = z.object({
   timezone: z.string(),
-  items: z.array(z.union([CalendarGig, CalendarBusy])),
+  items: z.array(z.union([CalendarGig, CalendarBusy, CalendarExternal])),
 });
 export type CalendarResponse = z.infer<typeof CalendarResponse>;
 
@@ -96,6 +104,38 @@ export const CalendarFeed = z.object({
   pageUrl: z.string(),
 });
 export type CalendarFeed = z.infer<typeof CalendarFeed>;
+
+export const GoogleCalendarStatus = z.object({
+  /** Интеграция настроена на сервере (есть ключи Google). */
+  enabled: z.boolean(),
+  connected: z.boolean(),
+  /** revoked — человек отозвал доступ в Google, нужно подключить заново. */
+  status: z.enum(['active', 'revoked']).nullable(),
+  email: z.string().nullable(),
+  targetCalendarId: z.string().nullable(),
+  targetCalendarName: z.string().nullable(),
+  readBusy: z.boolean(),
+  syncedAt: z.string().nullable(),
+  lastError: z.string().nullable(),
+  /** Ссылка на окно Google; есть, когда можно подключить. Действует 30 минут. */
+  connectUrl: z.string().nullable(),
+});
+export type GoogleCalendarStatus = z.infer<typeof GoogleCalendarStatus>;
+
+export const GoogleCalendarChoice = z.object({
+  /** primary — основной календарь, own — отдельный Stand Up Calendar. */
+  id: z.string(),
+  name: z.string(),
+  primary: z.boolean(),
+  own: z.boolean(),
+});
+export type GoogleCalendarChoice = z.infer<typeof GoogleCalendarChoice>;
+
+export const GoogleCalendarSettings = z.object({
+  targetCalendarId: z.string().min(1).max(300).optional(),
+  readBusy: z.boolean().optional(),
+});
+export type GoogleCalendarSettings = z.infer<typeof GoogleCalendarSettings>;
 
 export const TelegramChatView = z.object({
   id: z.string().uuid(),

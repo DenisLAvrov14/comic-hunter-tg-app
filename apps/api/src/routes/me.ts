@@ -36,6 +36,7 @@ import { ApiError } from '../errors';
 import { processPhoto } from '../images';
 import { processImage, readUpload } from '../upload';
 import { deleteAccount } from '../services/account';
+import type { GoogleCalendarSync } from '@standup/gcal';
 import { loadMe, toPhoto } from '../services/me';
 import type { FileStorage } from '../storage';
 
@@ -43,7 +44,9 @@ export const meRoutes: FastifyPluginAsync<{
   db: Db;
   storage: FileStorage;
   onEventChanged: (eventId: string) => Promise<void>;
-}> = async (app, { db, storage, onEventChanged }) => {
+  /** Google Календарь: при удалении аккаунта убрать записи и отозвать доступ. */
+  google: GoogleCalendarSync | null;
+}> = async (app, { db, storage, onEventChanged, google }) => {
   app.addHook('onRequest', app.authenticate);
 
   async function requireRole(userId: string, role: 'comedian' | 'organizer') {
@@ -62,6 +65,8 @@ export const meRoutes: FastifyPluginAsync<{
 
   // Удаление аккаунта с анонимизацией истории (SPEC §11).
   app.delete('/me', async (req, reply) => {
+    // До анонимизации: потом строки подключения уже не будет и токен не отозвать.
+    if (google) await google.disconnect(req.user.sub).catch(() => undefined);
     const { changedEvents } = await deleteAccount(db, storage, req.user.sub);
     for (const id of changedEvents) await onEventChanged(id);
     return reply.status(204).send();

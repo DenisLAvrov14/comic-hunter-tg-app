@@ -108,6 +108,8 @@ describe('buildIcs', () => {
   it('страница подключения ведёт в webcal и в Google', () => {
     const page = buildFeedPage('https://example.test/cal/abc.ics');
     expect(page).toContain('href="webcal://example.test/cal/abc.ics"');
+    // На iPhone и Mac страница сама передаёт подписку Календарю.
+    expect(page).toContain('location.href = "webcal://example.test/cal/abc.ics"');
     expect(page).toContain(
       'href="https://calendar.google.com/calendar/r?cid=webcal%3A%2F%2Fexample.test%2Fcal%2Fabc.ics"',
     );

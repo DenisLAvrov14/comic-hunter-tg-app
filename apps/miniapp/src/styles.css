@@ -832,7 +832,8 @@ code.link {
   background: var(--button);
 }
 
-.dot.busy {
+.dot.busy,
+.dot.external {
   background: var(--hint);
 }
 

@@ -5,6 +5,9 @@ import {
   autoAcceptRules,
   busySlots,
   calendarFeeds,
+  externalBusy,
+  googleCalendarEvents,
+  googleCalendarLinks,
   comedianPhotos,
   comedianProfiles,
   comedianTrips,
@@ -96,6 +99,10 @@ export async function anonymizeUser(
     .delete(autoAcceptRules)
     .where(or(eq(autoAcceptRules.comedianId, userId), eq(autoAcceptRules.organizerId, userId)));
   await tx.delete(calendarFeeds).where(eq(calendarFeeds.userId, userId));
+  // Токен Google отзывается до этого (сервис аккаунта); здесь — только наши строки.
+  await tx.delete(googleCalendarEvents).where(eq(googleCalendarEvents.userId, userId));
+  await tx.delete(externalBusy).where(eq(externalBusy.userId, userId));
+  await tx.delete(googleCalendarLinks).where(eq(googleCalendarLinks.userId, userId));
   await tx.delete(eventStaff).where(eq(eventStaff.userId, userId));
   await tx.delete(scheduledNotifications).where(eq(scheduledNotifications.userId, userId));
   await tx.update(telegramChats).set({ addedBy: null }).where(eq(telegramChats.addedBy, userId));

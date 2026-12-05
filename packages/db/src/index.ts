@@ -13,6 +13,9 @@ export type {
   Participation,
   EventStaff,
   BusySlot,
+  ExternalBusy,
+  GoogleCalendarEventRow,
+  GoogleCalendarLink,
   ScheduledNotification,
   AutoAcceptRuleRow,
   TelegramChat,
@@ -22,6 +25,7 @@ export * from './repositories/profiles';
 export * from './repositories/reference';
 export * from './repositories/events';
 export * from './repositories/calendar';
+export * from './repositories/google';
 export * from './repositories/chats';
 export * from './repositories/account';
 export * from './repositories/admin';

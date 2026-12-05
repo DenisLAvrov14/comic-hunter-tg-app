@@ -65,6 +65,9 @@ importers:
       '@standup/domain':
         specifier: workspace:*
         version: link:../../packages/domain
+      '@standup/gcal':
+        specifier: workspace:*
+        version: link:../../packages/gcal
       '@standup/notify':
         specifier: workspace:*
         version: link:../../packages/notify
@@ -178,6 +181,9 @@ importers:
       '@standup/domain':
         specifier: workspace:*
         version: link:../../packages/domain
+      '@standup/gcal':
+        specifier: workspace:*
+        version: link:../../packages/gcal
       '@standup/notify':
         specifier: workspace:*
         version: link:../../packages/notify
@@ -224,6 +230,18 @@ importers:
       date-fns-tz:
         specifier: ^3.2.0
         version: 3.2.0(date-fns@4.4.0)
+
+  packages/gcal:
+    dependencies:
+      '@standup/db':
+        specifier: workspace:*
+        version: link:../db
+      '@standup/domain':
+        specifier: workspace:*
+        version: link:../domain
+      '@standup/shared':
+        specifier: workspace:*
+        version: link:../shared
 
   packages/notify:
     dependencies:

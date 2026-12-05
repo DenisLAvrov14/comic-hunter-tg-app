@@ -77,6 +77,7 @@ export function SettingsScreen() {
       {me.roles.includes('comedian') && (
         <>
           <RulesSection />
+          <GoogleSection />
           <FeedSection />
         </>
       )}
@@ -263,7 +264,139 @@ function RuleEditor({
   );
 }
 
-/** ICS-подписка: страница подключения в браузере и ссылка для ручной подписки (SPEC §10). */
+/**
+ * Google Календарь: подключение в одно окно Google, выбор календаря, занятость из Google.
+ * Окно Google открывается в браузере; вернувшись в приложение, статус обновится сам.
+ */
+function GoogleSection() {
+  const queryClient = useQueryClient();
+  const g = t.google;
+  const status = useQuery({
+    queryKey: ['google'],
+    queryFn: api.google,
+    refetchOnWindowFocus: true,
+    // Пока первая запись не дошла до Google — проверяем чаще.
+    refetchInterval: (q) =>
+      q.state.data?.status === 'active' && !q.state.data.syncedAt ? 3000 : false,
+  });
+  const s = status.data;
+  const active = s?.status === 'active';
+  const calendars = useQuery({
+    queryKey: ['googleCalendars'],
+    queryFn: api.googleCalendars,
+    enabled: active,
+  });
+  const put = useMutation({
+    mutationFn: api.putGoogle,
+    onSuccess: (fresh) => {
+      haptic('success');
+      queryClient.setQueryData(['google'], fresh);
+      void queryClient.invalidateQueries({ queryKey: ['calendar'] });
+    },
+  });
+  const disconnect = useMutation({
+    mutationFn: api.disconnectGoogle,
+    onSuccess: (fresh) => {
+      queryClient.setQueryData(['google'], fresh);
+      queryClient.removeQueries({ queryKey: ['googleCalendars'] });
+      void queryClient.invalidateQueries({ queryKey: ['calendar'] });
+    },
+  });
+  if (!s?.enabled) return null;
+
+  const connectUrl = s.connectUrl;
+  const connectButton = connectUrl && (
+    <>
+      <button onClick={() => openExternal(connectUrl)}>{g.connect}</button>
+      <p className="hint">{g.connectHint}</p>
+    </>
+  );
+
+  return (
+    <section className="card">
+      <h2>{g.title}</h2>
+      {!s.connected && (
+        <>
+          <p className="hint">{g.hint}</p>
+          {connectButton}
+        </>
+      )}
+      {s.connected && !active && (
+        <>
+          <p className="error">{g.revoked}</p>
+          {connectButton}
+        </>
+      )}
+      {active && (
+        <>
+          {s.email && <p className="hint">{g.connected(s.email)}</p>}
+          <label>
+            {g.target}
+            <Select
+              value={s.targetCalendarId ?? ''}
+              onChange={(v) => v && put.mutate({ targetCalendarId: v })}
+            >
+              {!s.targetCalendarId && (
+                <option value="" disabled>
+                  {g.targetNone}
+                </option>
+              )}
+              {(calendars.data ?? []).map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+              {/* Пока список не загружен — показываем текущий выбор. */}
+              {!calendars.data && s.targetCalendarId && (
+                <option value={s.targetCalendarId}>{s.targetCalendarName}</option>
+              )}
+            </Select>
+            {s.targetCalendarId === 'own' && <span className="field-hint">{g.ownHint}</span>}
+          </label>
+          <label className="checkbox">
+            <input
+              type="checkbox"
+              checked={s.readBusy}
+              disabled={put.isPending}
+              onChange={(e) => put.mutate({ readBusy: e.target.checked })}
+            />
+            <span>{g.readBusy}</span>
+          </label>
+          <p className="hint">{g.readBusyHint}</p>
+          {s.lastError ? (
+            <p className="error">{s.lastError}</p>
+          ) : (
+            <p className="hint">
+              {put.isPending || !s.syncedAt
+                ? g.pending
+                : g.syncedAt(
+                    new Date(s.syncedAt).toLocaleTimeString('ru-RU', {
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    }),
+                  )}
+            </p>
+          )}
+          <button
+            className="danger"
+            disabled={disconnect.isPending}
+            onClick={() =>
+              withConfirm(g.disconnectConfirm, () => disconnect.mutate(), { title: g.disconnect })
+            }
+          >
+            {g.disconnect}
+          </button>
+        </>
+      )}
+      <ErrorText error={status.error ?? calendars.error ?? put.error ?? disconnect.error} />
+    </section>
+  );
+}
+
+/**
+ * Подписка на календарь (ICS) для Apple и остальных: кнопка открывает страницу, которая
+ * на iPhone и Mac сразу передаёт подписку Календарю, — остаётся нажать «Подписаться».
+ */
 function FeedSection() {
   const queryClient = useQueryClient();
   const feed = useQuery({ queryKey: ['calendarFeed'], queryFn: api.calendarFeed });
@@ -275,6 +408,7 @@ function FeedSection() {
       queryClient.setQueryData(['calendarFeed'], fresh);
     },
   });
+  const google = useQuery({ queryKey: ['google'], queryFn: api.google });
   const f = t.feed;
   const data = feed.data;
   return (
@@ -283,9 +417,10 @@ function FeedSection() {
       <p className="hint">{f.hint}</p>
       {data && (
         <>
+          <button onClick={() => openExternal(data.pageUrl)}>{f.subscribe}</button>
+          <p className="hint">{f.subscribeHint}</p>
           <code className="link">{data.url}</code>
           <div className="action-bar">
-            <button onClick={() => openExternal(data.pageUrl)}>{f.subscribe}</button>
             <button
               className="secondary"
               onClick={() =>
@@ -299,7 +434,8 @@ function FeedSection() {
             </button>
           </div>
           <p className="hint">{f.iphone}</p>
-          <p className="hint">{f.google}</p>
+          {/* Есть настоящее подключение Google — ручная подписка по ссылке только путает. */}
+          {!google.data?.enabled && <p className="hint">{f.google}</p>}
           <button
             className="danger"
             onClick={() => {

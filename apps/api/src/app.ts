@@ -18,6 +18,8 @@ import { lineupRoutes } from './routes/lineup';
 import { refreshEventPosts, type ChatPoster } from '@standup/notify';
 import { postRoutes } from './routes/posts';
 import { adminRoutes } from './routes/admin';
+import { googleCallbackRoutes, googleRoutes, type GoogleDeps } from './routes/google';
+import { GoogleCalendarSync, GoogleClient, TokenCipher } from '@standup/gcal';
 import type { FileStorage } from './storage';
 
 export interface AppDeps {
@@ -26,9 +28,11 @@ export interface AppDeps {
   storage: FileStorage;
   /** Посты анонсов в группах и каналах. */
   poster: ChatPoster;
+  /** Для тестов: подменить HTTP-запросы к Google. */
+  googleFetch?: typeof fetch;
 }
 
-export async function buildApp({ config, db, storage, poster }: AppDeps) {
+export async function buildApp({ config, db, storage, poster, googleFetch }: AppDeps) {
   const app = Fastify({
     logger:
       config.env === 'test'
@@ -66,19 +70,41 @@ export async function buildApp({ config, db, storage, poster }: AppDeps) {
     }
   };
 
+  let google: GoogleDeps['google'] = null;
+  if (config.google) {
+    const client = new GoogleClient(
+      {
+        clientId: config.google.clientId,
+        clientSecret: config.google.clientSecret,
+        redirectUri: `${config.publicBaseUrl.replace(/\/$/, '')}/api/v1/google/callback`,
+      },
+      googleFetch,
+    );
+    const sync = new GoogleCalendarSync(
+      db,
+      client,
+      new TokenCipher(config.google.tokenKey),
+      app.log,
+    );
+    google = { client, sync };
+  }
+  const googleDeps: GoogleDeps = { db, google, stateSecret: config.jwtSecret, links };
+
   app.get('/health', async () => ({ ok: true }));
   await app.register(icsRoutes, { db, publicBaseUrl: config.publicBaseUrl });
 
   await app.register(
     async (api) => {
       await api.register(authRoutes, { config, db, storage });
-      await api.register(meRoutes, { db, storage, onEventChanged });
+      await api.register(meRoutes, { db, storage, onEventChanged, google: google?.sync ?? null });
       await api.register(referenceRoutes, { db, storage });
       await api.register(eventRoutes, { db, storage, onEventChanged });
       await api.register(lineupRoutes, { db, storage });
       await api.register(postRoutes, { db, poster, links });
       await api.register(calendarRoutes, { db, publicBaseUrl: config.publicBaseUrl });
       await api.register(adminRoutes, { db, storage, config });
+      await api.register(googleRoutes, googleDeps);
+      await api.register(googleCallbackRoutes, googleDeps);
       if (config.internalToken) {
         await api.register(internalRoutes, { db, token: config.internalToken });
       }

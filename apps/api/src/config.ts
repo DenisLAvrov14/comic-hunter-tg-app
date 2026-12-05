@@ -31,6 +31,11 @@ const EnvSchema = z.object({
   S3_CREATE_BUCKET: bool,
   // Telegram ID первых админов через запятую; остальных они назначают в приложении.
   ADMIN_TELEGRAM_IDS: z.string().default(''),
+  // Google Календарь: ключи OAuth-клиента и секрет для шифрования refresh-токенов.
+  // Не заданы — интеграция выключена, в приложении её не видно.
+  GOOGLE_CLIENT_ID: z.string().default(''),
+  GOOGLE_CLIENT_SECRET: z.string().default(''),
+  GOOGLE_TOKEN_KEY: z.string().default(''),
 });
 
 export type Config = {
@@ -49,7 +54,15 @@ export type Config = {
   initDataMaxAgeSeconds: number;
   adminTelegramIds: number[];
   s3: S3Config & { createBucket: boolean };
+  google: GoogleConfig | null;
 };
+
+export interface GoogleConfig {
+  clientId: string;
+  clientSecret: string;
+  /** Секрет шифрования refresh-токенов (от 32 символов). */
+  tokenKey: string;
+}
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const parsed = EnvSchema.safeParse(env);
@@ -63,6 +76,17 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   }
   if (!e.DEV_AUTH && !e.BOT_TOKEN) {
     throw new Error('BOT_TOKEN обязателен (без него нельзя проверить initData)');
+  }
+  const googleSet = [e.GOOGLE_CLIENT_ID, e.GOOGLE_CLIENT_SECRET, e.GOOGLE_TOKEN_KEY].filter(
+    Boolean,
+  );
+  if (googleSet.length > 0 && googleSet.length < 3) {
+    throw new Error(
+      'Google Календарь: задайте все три GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_TOKEN_KEY',
+    );
+  }
+  if (e.GOOGLE_TOKEN_KEY && e.GOOGLE_TOKEN_KEY.length < 32) {
+    throw new Error('GOOGLE_TOKEN_KEY должен быть не короче 32 символов');
   }
   return {
     env: e.NODE_ENV,
@@ -88,5 +112,13 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       publicUrl: e.S3_PUBLIC_URL,
       createBucket: e.S3_CREATE_BUCKET,
     },
+    google:
+      googleSet.length === 3
+        ? {
+            clientId: e.GOOGLE_CLIENT_ID,
+            clientSecret: e.GOOGLE_CLIENT_SECRET,
+            tokenKey: e.GOOGLE_TOKEN_KEY,
+          }
+        : null,
   };
 }

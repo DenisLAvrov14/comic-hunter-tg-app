@@ -1,7 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ru, type CalendarBusy, type CalendarGig, type ScheduleConflict } from '@standup/shared';
+import {
+  ru,
+  type CalendarBusy,
+  type CalendarExternal,
+  type CalendarGig,
+  type ScheduleConflict,
+} from '@standup/shared';
 import { api, ApiRequestError } from '../api';
 import { ConflictList } from '../events-ui';
 import { useMe } from '../auth';
@@ -13,7 +19,7 @@ import { Select } from '../select';
 
 const t = ru.app;
 const c = t.calendar;
-type Item = CalendarGig | CalendarBusy;
+type Item = CalendarGig | CalendarBusy | CalendarExternal;
 
 /** yyyy-MM-dd в таймзоне. */
 const dayKey = (iso: string, tz: string) => toLocalParts(iso, tz).date;
@@ -126,8 +132,11 @@ export function CalendarScreen() {
 /** Ближайшее своё выступление: то, ради чего чаще всего открывают приложение. */
 function NextGig({ items, tz }: { items: Item[]; tz: string }) {
   const now = Date.now();
-  const next = items.find((i) => i.type !== 'busy' && new Date(i.endsAt).getTime() > now);
-  if (!next || next.type === 'busy') return null;
+  const next = items.find(
+    (i): i is CalendarGig | (CalendarBusy & { type: 'manual_gig' }) =>
+      (i.type === 'gig' || i.type === 'manual_gig') && new Date(i.endsAt).getTime() > now,
+  );
+  if (!next) return null;
   const body = (zone: string, place: string | null) => (
     <>
       <small>
@@ -158,6 +167,8 @@ function Day({ date, items, tz }: { date: string; items: Item[]; tz: string }) {
       {items.map((item) =>
         item.type === 'gig' ? (
           <GigCard key={item.participationId} gig={item} />
+        ) : item.type === 'external' ? (
+          <ExternalCard key={`ext-${item.startsAt}`} busy={item} tz={tz} />
         ) : (
           <BusyCard key={item.id} busy={item} tz={tz} />
         ),
@@ -187,6 +198,18 @@ function GigCard({ gig }: { gig: CalendarGig }) {
       </span>
       <span className="hint">{flags.join(' · ')}</span>
     </Link>
+  );
+}
+
+/** Занятость из Google Календаря: только время, править её можно в самом Google. */
+function ExternalCard({ busy, tz }: { busy: CalendarExternal; tz: string }) {
+  return (
+    <div className="event-card busy">
+      <span className="event-when">
+        {formatTime(busy.startsAt, tz)}–{formatTime(busy.endsAt, tz)}
+      </span>
+      <strong>{c.externalBusy}</strong>
+    </div>
   );
 }
 

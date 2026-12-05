@@ -18,6 +18,11 @@ x-node-env: &node-env
   BOT_USERNAME: ${BOT_USERNAME:?задайте BOT_USERNAME}
   MINIAPP_SHORT_NAME: ${MINIAPP_SHORT_NAME:?задайте MINIAPP_SHORT_NAME}
   INTERNAL_TOKEN: ${INTERNAL_TOKEN:?задайте INTERNAL_TOKEN}
+  PUBLIC_BASE_URL: https://${DOMAIN:?задайте DOMAIN}
+  # Google Календарь (не заданы — интеграция выключена).
+  GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+  GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+  GOOGLE_TOKEN_KEY: ${GOOGLE_TOKEN_KEY:-}
 
 x-node-service: &node-service
   image: standup-calendar-node:prod

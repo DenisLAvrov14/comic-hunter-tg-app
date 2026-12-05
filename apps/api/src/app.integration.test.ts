@@ -35,6 +35,7 @@ const config: Config = {
     publicUrl: '/media',
     createBucket: false,
   },
+  google: null,
 };
 
 function initData(tgUser: object, authDate = new Date()) {

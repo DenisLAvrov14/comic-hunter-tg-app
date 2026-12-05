@@ -7,6 +7,7 @@ import {
   getUserRoles,
   listAcceptedForEvents,
   listBusySlotsInRange,
+  listExternalBusyInRange,
   listComedianGigsInRange,
   listEventParticipations,
   listStaff,
@@ -36,6 +37,7 @@ import type {
   MyParticipation,
   ScheduleConflict,
 } from '@standup/shared';
+import { ru } from '@standup/shared';
 import { ApiError } from '../errors';
 import type { FileStorage } from '../storage';
 
@@ -194,9 +196,10 @@ export async function scheduleConflicts(
 ): Promise<ScheduleConflict[]> {
   const buffer = comedian.travelBufferMinutes;
   const range = expand(candidate, buffer);
-  const [gigs, busy] = await Promise.all([
+  const [gigs, busy, external] = await Promise.all([
     listComedianGigsInRange(db, comedian.userId, range.start, range.end, eventId),
     listBusySlotsInRange(db, comedian.userId, range.start, range.end),
+    listExternalBusyInRange(db, comedian.userId, range.start, range.end),
   ]);
 
   const lineups = await listAcceptedForEvents(
@@ -234,6 +237,21 @@ export async function scheduleConflicts(
         start: b.startsAt.toISOString(),
         end: b.endsAt.toISOString(),
         // TODO(spec): у busy_slots нет таймзоны — показываем в таймзоне события-кандидата.
+        timezone: '',
+      },
+    });
+  }
+  // Занятость из Google — как ручная «занят»: без запаса на дорогу, без названий.
+  for (const b of external) {
+    commitments.push({
+      window: { start: b.startsAt, end: b.endsAt },
+      kind: 'busy',
+      ref: {
+        kind: 'external',
+        title: ru.google.busyConflict,
+        venue: null,
+        start: b.startsAt.toISOString(),
+        end: b.endsAt.toISOString(),
         timezone: '',
       },
     });

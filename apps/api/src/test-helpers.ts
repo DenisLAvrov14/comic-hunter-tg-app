@@ -35,6 +35,7 @@ export const testConfig: Config = {
     publicUrl: '/media',
     createBucket: false,
   },
+  google: null,
 };
 
 export function signedInitData(tgUser: object, authDate = new Date()) {
@@ -65,7 +66,7 @@ export interface TestClient {
   ) => Promise<Awaited<ReturnType<App['inject']>>>;
 }
 
-export async function setupTestApp(): Promise<{
+export async function setupTestApp(opts: { googleFetch?: typeof fetch } = {}): Promise<{
   app: App;
   db: Db;
   sender: MemorySender;
@@ -79,7 +80,19 @@ export async function setupTestApp(): Promise<{
   await syncCities(db);
   const sender = new MemorySender();
   const poster = new MemoryPoster();
-  const app = await buildApp({ config: testConfig, db, storage: new MemoryStorage(), poster });
+  const config: Config = opts.googleFetch
+    ? {
+        ...testConfig,
+        google: { clientId: 'cid', clientSecret: 'csecret', tokenKey: 'k'.repeat(32) },
+      }
+    : testConfig;
+  const app = await buildApp({
+    config,
+    db,
+    storage: new MemoryStorage(),
+    poster,
+    googleFetch: opts.googleFetch,
+  });
   return {
     app,
     db,

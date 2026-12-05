@@ -1,7 +1,8 @@
 import { DelayedError, Queue, Worker } from 'bullmq';
 import { Redis } from 'ioredis';
 import pino from 'pino';
-import { createDb } from '@standup/db';
+import { createDb, listActiveGoogleLinks } from '@standup/db';
+import { GoogleCalendarSync, GoogleClient, TokenCipher } from '@standup/gcal';
 import {
   BotApiSender,
   MemorySender,
@@ -82,9 +83,47 @@ const timer = setInterval(tick, config.SCHEDULER_TICK_MS);
 void tick();
 log.info({ tickMs: config.SCHEDULER_TICK_MS }, 'worker started');
 
+// Google Календарь: раз в минуту для каждого подключения — записать изменения
+// (в Google ходим, только если что-то поменялось) и раз в 10 минут перечитать занятость.
+const googleSync =
+  config.GOOGLE_CLIENT_ID && config.GOOGLE_CLIENT_SECRET && config.GOOGLE_TOKEN_KEY
+    ? new GoogleCalendarSync(
+        db,
+        new GoogleClient({
+          clientId: config.GOOGLE_CLIENT_ID,
+          clientSecret: config.GOOGLE_CLIENT_SECRET,
+          redirectUri: `${config.PUBLIC_BASE_URL.replace(/\/$/, '')}/api/v1/google/callback`,
+        }),
+        new TokenCipher(config.GOOGLE_TOKEN_KEY),
+        log,
+      )
+    : null;
+let googleRunning = false;
+
+async function googleTick() {
+  if (!googleSync || googleRunning) return;
+  googleRunning = true;
+  try {
+    for (const link of await listActiveGoogleLinks(db)) {
+      await googleSync.syncUser(link.userId);
+    }
+  } catch (err) {
+    log.error({ err }, 'google sync tick failed');
+  } finally {
+    googleRunning = false;
+  }
+}
+
+const googleTimer = googleSync ? setInterval(googleTick, config.GOOGLE_SYNC_TICK_MS) : null;
+if (googleSync) {
+  void googleTick();
+  log.info({ tickMs: config.GOOGLE_SYNC_TICK_MS }, 'google calendar sync started');
+}
+
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, async () => {
     clearInterval(timer);
+    if (googleTimer) clearInterval(googleTimer);
     await worker.close();
     await queue.close();
     connection.disconnect();

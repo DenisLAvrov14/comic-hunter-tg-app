@@ -123,6 +123,11 @@ code { overflow-wrap: anywhere; font-size: 12px; }
 <p>${t.manual}</p>
 <code>${url}</code>
 </main>
+<script>
+// iPhone, iPad и Mac: сразу передать подписку Календарю — останется нажать «Подписаться».
+// Кнопка выше — запасной путь, если браузер не перешёл сам.
+if (/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)) location.href = ${JSON.stringify(webcal)};
+</script>
 </body>
 </html>
 `;

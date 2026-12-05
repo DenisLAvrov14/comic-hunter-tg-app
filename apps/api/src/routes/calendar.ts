@@ -11,6 +11,7 @@ import {
   getUserRoles,
   listAcceptedForEvents,
   listBusySlotsInRange,
+  listExternalBusyInRange,
   listCalendarGigs,
   listAutoAcceptRules,
   listFeedGigs,
@@ -28,6 +29,7 @@ import {
   CalendarQuery,
   type AutoAcceptRule,
   type CalendarBusy,
+  type CalendarExternal,
   type CalendarFeed,
   type CalendarGig,
   type CalendarResponse,
@@ -81,12 +83,13 @@ export const calendarRoutes: FastifyPluginAsync<{ db: Db; publicBaseUrl: string 
       throw new ApiError('VALIDATION', 'Диапазон — до 120 дней');
     }
     const user = (await findUserById(db, req.user.sub))!;
-    const [gigs, busy] = await Promise.all([
+    const [gigs, busy, external] = await Promise.all([
       listCalendarGigs(db, user.id, from, to),
       listBusySlotsInRange(db, user.id, from, to),
+      listExternalBusyInRange(db, user.id, from, to),
     ]);
     const windows = await stageWindows(db, gigs);
-    const items: Array<CalendarGig | CalendarBusy> = [
+    const items: Array<CalendarGig | CalendarBusy | CalendarExternal> = [
       ...gigs.map((g): CalendarGig => {
         const w = windows.get(g.participation.id)!;
         return {
@@ -111,6 +114,11 @@ export const calendarRoutes: FastifyPluginAsync<{ db: Db; publicBaseUrl: string 
         id: b.id,
         title: b.title,
         venueText: b.venueText,
+        startsAt: b.startsAt.toISOString(),
+        endsAt: b.endsAt.toISOString(),
+      })),
+      ...external.map((b): CalendarExternal => ({
+        type: 'external',
         startsAt: b.startsAt.toISOString(),
         endsAt: b.endsAt.toISOString(),
       })),

@@ -6,6 +6,9 @@ describe('redactUrl', () => {
     expect(redactUrl('/cal/secret.ics')).toBe('/cal/***');
     expect(redactUrl('/cal/secret')).toBe('/cal/***');
     expect(redactUrl('/api/v1/events/by-link/secret')).toBe('/api/v1/events/by-link/***');
+    expect(redactUrl('/api/v1/google/callback?code=secret&state=x')).toBe(
+      '/api/v1/google/callback?***',
+    );
   });
 
   it('остальные адреса не меняет', () => {

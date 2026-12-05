@@ -545,6 +545,78 @@ export const scheduledNotifications = pgTable(
   ],
 );
 
+// --- Google Календарь ---
+
+export const googleLinkStatusEnum = pgEnum('google_link_status', ['active', 'revoked']);
+
+/**
+ * Подключённый Google-аккаунт комика. Refresh-токен хранится зашифрованным (AES-GCM,
+ * ключ GOOGLE_TOKEN_KEY). target_calendar_id — куда пишем выступления;
+ * own_calendar_id — отдельный календарь, который мы создали сами (чтобы не плодить второй).
+ */
+export const googleCalendarLinks = pgTable('google_calendar_links', {
+  userId: uuid('user_id')
+    .primaryKey()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  googleEmail: text('google_email').notNull(),
+  refreshTokenEnc: text('refresh_token_enc').notNull(),
+  scopes: text('scopes').notNull(),
+  status: googleLinkStatusEnum('status').notNull().default('active'),
+  targetCalendarId: text('target_calendar_id'),
+  targetCalendarName: text('target_calendar_name'),
+  ownCalendarId: text('own_calendar_id'),
+  /** Учитывать занятость из Google при проверке пересечений и автопринятии. */
+  readBusy: boolean('read_busy').notNull().default(true),
+  /** null — нужна полная синхронизация при ближайшем проходе worker. */
+  syncedAt: timestamp('synced_at', { withTimezone: true }),
+  busySyncedAt: timestamp('busy_synced_at', { withTimezone: true }),
+  lastError: text('last_error'),
+  /** Аренда синхронизации: API и worker не пишут в Google одного человека одновременно. */
+  syncLockUntil: timestamp('sync_lock_until', { withTimezone: true }),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+/** Какие наши записи уже лежат в Google и в каком виде (hash — чтобы не переписывать без нужды). */
+export const googleCalendarEvents = pgTable(
+  'google_calendar_events',
+  {
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    /** participation:<id> | busy:<id> */
+    itemKey: text('item_key').notNull(),
+    calendarId: text('calendar_id').notNull(),
+    googleEventId: text('google_event_id').notNull(),
+    contentHash: text('content_hash').notNull(),
+    startsAt: timestamp('starts_at', { withTimezone: true }).notNull(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.itemKey] })],
+);
+
+/** Занятость, прочитанная из Google: только время, без названий и описаний. */
+export const externalBusy = pgTable(
+  'external_busy',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    source: text('source').notNull().default('google'),
+    startsAt: timestamp('starts_at', { withTimezone: true }).notNull(),
+    endsAt: timestamp('ends_at', { withTimezone: true }).notNull(),
+  },
+  (t) => [
+    index('external_busy_user_idx').on(t.userId),
+    index('external_busy_window_gist').using('gist', sql`tstzrange(${t.startsAt}, ${t.endsAt})`),
+  ],
+);
+
+export type GoogleCalendarLink = typeof googleCalendarLinks.$inferSelect;
+export type GoogleCalendarEventRow = typeof googleCalendarEvents.$inferSelect;
+export type ExternalBusy = typeof externalBusy.$inferSelect;
+
 export type User = typeof users.$inferSelect;
 export type City = typeof cities.$inferSelect;
 export type ComedianProfile = typeof comedianProfiles.$inferSelect;

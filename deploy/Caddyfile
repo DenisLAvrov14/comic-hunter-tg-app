@@ -27,7 +27,7 @@
 		format filter {
 			wrap json
 			fields {
-				request>uri regexp ^/(cal|join|api/v1/events/by-link)/.* /${1}/***
+				request>uri regexp ^/(cal/|join/|api/v1/events/by-link/|api/v1/google/callback\?).* /${1}***
 				request>headers>Authorization delete
 				request>headers>X-Telegram-Bot-Api-Secret-Token delete
 			}
