@@ -9,6 +9,7 @@ import {
   type ScheduleConflict,
 } from '@standup/shared';
 import { api, ApiRequestError } from '../api';
+import { CalendarPromo } from './Calendars';
 import { ConflictList } from '../events-ui';
 import { useMe } from '../auth';
 import { formatDateTime, formatTime, toLocalParts } from '../format';
@@ -75,6 +76,7 @@ export function CalendarScreen() {
 
   return (
     <Screen title={c.title}>
+      <CalendarPromo />
       {mode === 'feed' && data && <NextGig items={data.items} tz={tz} />}
       <div className="tabs">
         {(['month', 'feed'] as const).map((m) => (

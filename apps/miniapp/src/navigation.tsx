@@ -253,6 +253,7 @@ export function MoreScreen() {
     <Screen title={t.tabs.more}>
       <nav className="list">
         {me.roles.includes('comedian') && <Link to="/profile">{t.menu.profile}</Link>}
+        {me.roles.includes('comedian') && <Link to="/calendars">{t.menu.calendars}</Link>}
         {me.roles.includes('organizer') && <Link to="/organizer">{t.menu.organizerProfile}</Link>}
         {active !== 'organizer' && <Link to="/venues">{t.menu.venues}</Link>}
         <Link to="/settings">{t.menu.notifications}</Link>

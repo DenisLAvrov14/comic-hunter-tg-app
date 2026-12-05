@@ -2797,3 +2797,17 @@ label:not(.checkbox, .pick, .social-field)
 .card .stack > .field-hint {
   padding-left: 14px;
 }
+
+/* Предложение подключить календарь телефона в «Моём календаре». */
+.calendar-promo {
+  background: linear-gradient(
+    150deg,
+    color-mix(in srgb, var(--accent) 16%, var(--section-bg)),
+    var(--section-bg) 70%
+  );
+}
+
+button.calendar-promo-later {
+  align-self: center;
+  color: var(--hint);
+}

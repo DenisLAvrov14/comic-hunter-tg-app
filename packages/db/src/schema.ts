@@ -485,6 +485,8 @@ export const calendarFeeds = pgTable('calendar_feeds', {
   token: text('token').notNull().unique(),
   createdAt: createdAt(),
   revokedAt: timestamp('revoked_at', { withTimezone: true }),
+  /** Когда календарь (Apple и др.) последний раз забирал ленту: значит, подписка работает. */
+  lastFetchedAt: timestamp('last_fetched_at', { withTimezone: true }),
 });
 
 export const telegramChats = pgTable('telegram_chats', {

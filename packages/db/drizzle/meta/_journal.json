@@ -148,6 +148,13 @@
       "when": 1796431691679,
       "tag": "0020_third_stranger",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796451126960,
+      "tag": "0021_flippant_whistler",
+      "breakpoints": true
     }
   ]
 }

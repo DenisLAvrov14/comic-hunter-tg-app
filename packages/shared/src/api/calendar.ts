@@ -102,6 +102,8 @@ export const CalendarFeed = z.object({
   url: z.string(),
   /** Страница подключения: с неё webcal:// для Apple и ссылка для Google. */
   pageUrl: z.string(),
+  /** Какой-то календарь забирал ленту за последнюю неделю — подписка работает. */
+  subscribed: z.boolean(),
 });
 export type CalendarFeed = z.infer<typeof CalendarFeed>;
 

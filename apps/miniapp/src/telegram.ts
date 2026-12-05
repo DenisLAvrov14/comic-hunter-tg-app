@@ -89,6 +89,21 @@ export function isDesktop(): boolean {
   return desktop;
 }
 
+let apple: boolean | undefined;
+
+/** iPhone, iPad или Mac: там первым предлагаем Apple Календарь, а не Google. */
+export function isApplePlatform(): boolean {
+  if (apple !== undefined) return apple;
+  try {
+    apple = inTelegram
+      ? ['ios', 'macos'].includes(retrieveLaunchParams().tgWebAppPlatform)
+      : /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
+  } catch {
+    apple = false;
+  }
+  return apple;
+}
+
 /** На экранах с drag-and-drop вертикальный свайп не должен закрывать Mini App. */
 export function setVerticalSwipes(enabled: boolean) {
   if (!inTelegram) return;

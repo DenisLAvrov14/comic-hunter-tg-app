@@ -161,10 +161,23 @@ export async function putFeedToken(db: Db, userId: string, token: string) {
     .values({ userId, token })
     .onConflictDoUpdate({
       target: calendarFeeds.userId,
-      set: { token, createdAt: sql`now()`, revokedAt: null },
+      set: { token, createdAt: sql`now()`, revokedAt: null, lastFetchedAt: null },
     })
     .returning();
   return row!;
+}
+
+/** Отметить, что ленту забрали. Не чаще раза в час — календари опрашивают её часто. */
+export async function touchFeed(db: Db, userId: string, now: Date): Promise<void> {
+  await db
+    .update(calendarFeeds)
+    .set({ lastFetchedAt: now })
+    .where(
+      and(
+        eq(calendarFeeds.userId, userId),
+        sql`(${calendarFeeds.lastFetchedAt} is null or ${calendarFeeds.lastFetchedAt} < ${ts(new Date(now.getTime() - 3_600_000))})`,
+      ),
+    );
 }
 
 export async function findUserByFeedToken(db: Db, token: string) {

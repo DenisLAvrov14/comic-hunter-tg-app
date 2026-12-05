@@ -16,6 +16,7 @@ import {
 } from './screens/Organizer';
 import { ComedianProfileScreen, OrganizerProfileScreen, RolesScreen } from './screens/Profiles';
 import { SettingsScreen } from './screens/Settings';
+import { CalendarsScreen } from './screens/Calendars';
 import { VenuesScreen } from './screens/Venues';
 import { AdminScreen } from './screens/Admin';
 
@@ -66,6 +67,7 @@ function AuthenticatedRoutes() {
           <Route path="/admin" element={<AdminScreen />} />
           <Route path="/roles" element={<RolesScreen />} />
           <Route path="/settings" element={<SettingsScreen />} />
+          <Route path="/calendars" element={<CalendarsScreen />} />
           <Route path="/calendar" element={<CalendarScreen />} />
           <Route path="/map" element={<MapScreen />} />
           <Route path="/open" element={<OpenEventsScreen />} />

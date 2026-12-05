@@ -255,6 +255,8 @@ describe.skipIf(!TEST_DATABASE_URL)('Календарь и автопринят�
     const feed = (await w.call('GET', '/me/calendar-feed')).json();
     expect(feed.url).toMatch(/^https:\/\/example\.test\/cal\/[\w-]{43}\.ics$/);
     expect(feed.pageUrl).toBe(feed.url.replace(/\.ics$/, ''));
+    // Ленту ещё никто не забирал — подписка не подключена.
+    expect(feed.subscribed).toBe(false);
     // Повторный запрос — та же ссылка.
     expect((await w.call('GET', '/me/calendar-feed')).json().url).toBe(feed.url);
 
@@ -263,6 +265,8 @@ describe.skipIf(!TEST_DATABASE_URL)('Календарь и автопринят�
     expect(page.statusCode).toBe(200);
     expect(page.headers['content-type']).toBe('text/html; charset=utf-8');
     expect(page.body).toContain(`href="${feed.url.replace('https://', 'webcal://')}"`);
+    // Открытая страница подключения — ещё не подписка.
+    expect((await w.call('GET', '/me/calendar-feed')).json().subscribed).toBe(false);
 
     const path = new URL(feed.url).pathname;
     const res = await ctx.app.inject({ method: 'GET', url: path });
@@ -276,6 +280,8 @@ describe.skipIf(!TEST_DATABASE_URL)('Календарь и автопринят�
       'Занят: Репетиция',
     ]);
     expect(events[0]!.description).toContain('№1 в составе');
+    // Календарь забрал ленту — подписка работает.
+    expect((await w.call('GET', '/me/calendar-feed')).json().subscribed).toBe(true);
 
     // Отмена события — запись остаётся со STATUS:CANCELLED.
     await o.call('POST', `/events/${e}/cancel`);
@@ -288,6 +294,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Календарь и автопринят�
     // Перевыпуск — старая ссылка больше не работает.
     const rotated = (await w.call('POST', '/me/calendar-feed/rotate')).json();
     expect(rotated.url).not.toBe(feed.url);
+    expect(rotated.subscribed).toBe(false);
     expect((await ctx.app.inject({ method: 'GET', url: path })).statusCode).toBe(404);
     expect((await ctx.app.inject({ method: 'GET', url: '/cal/nope.ics' })).statusCode).toBe(404);
     const stalePage = new URL(feed.pageUrl).pathname;

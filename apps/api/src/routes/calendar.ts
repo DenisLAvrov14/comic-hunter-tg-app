@@ -17,6 +17,7 @@ import {
   listFeedGigs,
   listFeedBusySlots,
   putFeedToken,
+  touchFeed,
   searchOrganizers,
   updateBusySlot,
   upsertAutoAcceptRule,
@@ -225,21 +226,25 @@ export const calendarRoutes: FastifyPluginAsync<{ db: Db; publicBaseUrl: string 
 
   // --- Подписка на календарь ---
 
-  const feedUrls = (token: string): CalendarFeed => {
-    const pageUrl = feedUrl(publicBaseUrl, token);
-    return { url: `${pageUrl}.ics`, pageUrl };
+  const feedUrls = (feed: { token: string; lastFetchedAt: Date | null }): CalendarFeed => {
+    const pageUrl = feedUrl(publicBaseUrl, feed.token);
+    return {
+      url: `${pageUrl}.ics`,
+      pageUrl,
+      subscribed: !!feed.lastFetchedAt && Date.now() - feed.lastFetchedAt.getTime() < 7 * DAY,
+    };
   };
 
   app.get('/me/calendar-feed', async (req): Promise<CalendarFeed> => {
     const feed =
       (await findActiveFeed(db, req.user.sub)) ??
       (await putFeedToken(db, req.user.sub, randomBytes(32).toString('base64url')));
-    return feedUrls(feed.token);
+    return feedUrls(feed);
   });
 
   app.post('/me/calendar-feed/rotate', async (req): Promise<CalendarFeed> => {
     const feed = await putFeedToken(db, req.user.sub, randomBytes(32).toString('base64url'));
-    return feedUrls(feed.token);
+    return feedUrls(feed);
   });
 };
 
@@ -268,6 +273,7 @@ export const icsRoutes: FastifyPluginAsync<{ db: Db; publicBaseUrl: string }> = 
       }
 
       const now = new Date();
+      await touchFeed(db, user.id, now);
       const [gigs, busy] = await Promise.all([
         listFeedGigs(
           db,
