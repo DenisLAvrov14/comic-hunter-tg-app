@@ -32,8 +32,12 @@
 
 - Application home page: `https://89-35-124-249.sslip.io`
 - Application privacy policy link: `https://89-35-124-249.sslip.io/privacy.html`
-- Логотип и «Authorized domains» можно не заполнять. Если Google ругается на домен
-  `sslip.io` — оставьте поле пустым и сохраните без него.
+- Authorized domains → **Add domain** → `sslip.io` (Google пишет «Missing domain: sslip.io»,
+  пока его нет). Подтверждать владение в Search Console нужно только для проверки Google.
+  Не даёт добавить — очистите обе ссылки выше и сохраните без них: в режиме тестирования
+  они необязательны.
+- Логотип пока не загружайте: с логотипом Google требует проверку бренда, а без неё
+  приложение работает в режиме «до 100 пользователей» (шаг 7, вариант Б).
 
 ## 5. Разрешения (Data access)
 
