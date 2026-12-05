@@ -6,16 +6,10 @@ import {
   GoogleAccessRevoked,
   MissingEventsScope,
   NotConnected,
-  UnknownCalendar,
   type GoogleCalendarSync,
   type GoogleClient,
 } from '@standup/gcal';
-import {
-  GoogleCalendarSettings,
-  ru,
-  type GoogleCalendarChoice,
-  type GoogleCalendarStatus,
-} from '@standup/shared';
+import { GoogleCalendarSettings, ru, type GoogleCalendarStatus } from '@standup/shared';
 import { ApiError } from '../errors';
 import { buildGooglePage } from '../googlePage';
 
@@ -66,9 +60,6 @@ function toApiError(err: unknown): never {
   if (err instanceof NotConnected || err instanceof GoogleAccessRevoked) {
     throw new ApiError('VALIDATION', ru.app.google.revoked);
   }
-  if (err instanceof UnknownCalendar) {
-    throw new ApiError('VALIDATION', err.message, { field: 'targetCalendarId' });
-  }
   throw err;
 }
 
@@ -103,22 +94,18 @@ export const googleRoutes: FastifyPluginAsync<GoogleDeps> = async (
 
   app.get('/me/google', (req) => status(req.user.sub));
 
-  app.get('/me/google/calendars', async (req): Promise<GoogleCalendarChoice[]> => {
-    if (!google) throw new ApiError('NOT_FOUND');
-    return google.sync.calendars(req.user.sub).catch(toApiError);
-  });
-
   app.put('/me/google', async (req): Promise<GoogleCalendarStatus> => {
     if (!google) throw new ApiError('NOT_FOUND');
     const body = GoogleCalendarSettings.parse(req.body);
     const userId = req.user.sub;
     try {
-      if (body.targetCalendarId) await google.sync.setTarget(userId, body.targetCalendarId);
+      // Свой календарь удалили в Google — заводим заново.
+      if (body.targetCalendarId) await google.sync.ensureOwnCalendar(userId);
       if (body.readBusy !== undefined) await google.sync.setReadBusy(userId, body.readBusy);
     } catch (err) {
       toApiError(err);
     }
-    // Записи переезжают и занятость перечитывается сразу, не дожидаясь worker.
+    // Записи появляются и занятость перечитывается сразу, не дожидаясь worker.
     await google.sync.syncUser(userId, { waitMs: SYNC_WAIT_MS });
     return status(userId);
   });

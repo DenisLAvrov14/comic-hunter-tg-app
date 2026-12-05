@@ -286,24 +286,31 @@ describe.skipIf(!TEST_DATABASE_URL)('Google Календарь (Postgres, под
     expect((await invite('12:30')).accepted).toBe(true);
   });
 
-  it('смена календаря: записи переезжают из отдельного в выбранный', async () => {
-    const choices = (await comedian.call('GET', '/me/google/calendars')).json() as {
-      id: string;
-      own: boolean;
-    }[];
-    expect(choices.map((c) => c.id)).toEqual(['own', 'primary', 'work']);
+  it('записываем только в свой календарь; удалённый в Google создаётся заново', async () => {
+    expect((await comedian.call('GET', '/me/google/calendars')).statusCode).toBe(404);
+    const other = await comedian.call('PUT', '/me/google', { targetCalendarId: 'work' });
+    expect(other.statusCode).toBe(400);
 
+    // Календарь удалили в Google: следующая запись не находит его.
     const own = ownCalendarId()!;
-    const moved = (await comedian.call('PUT', '/me/google', { targetCalendarId: 'work' })).json();
-    expect(moved).toMatchObject({ targetCalendarId: 'work', targetCalendarName: 'Работа' });
-    expect(google.ours(own)).toHaveLength(0);
-    expect(google.ours('work').length).toBeGreaterThanOrEqual(3);
+    google.calendars.delete(own);
+    await comedian.call('POST', '/me/busy-slots', {
+      kind: 'busy',
+      startsAtLocal: `${day}T06:00`,
+      endsAtLocal: `${day}T07:00`,
+    });
+    await comedian.call('PUT', '/me/google', {});
+    expect(await status()).toMatchObject({ targetCalendarId: null, lastError: expect.any(String) });
 
-    const bad = await comedian.call('PUT', '/me/google', { targetCalendarId: 'shared-ro' });
-    expect(bad.statusCode).toBe(400);
+    const back = (await comedian.call('PUT', '/me/google', { targetCalendarId: 'own' })).json();
+    expect(back).toMatchObject({ targetCalendarId: 'own', lastError: null });
+    const fresh = ownCalendarId()!;
+    expect(fresh).not.toBe(own);
+    expect(google.ours(fresh).length).toBeGreaterThanOrEqual(3);
+    expect(google.ours('work')).toHaveLength(0);
   });
 
-  it('отозванный в Google доступ — статус «переподключите», повторное подключение сохраняет выбор', async () => {
+  it('отозванный в Google доступ — статус «переподключите», повторное подключение — в тот же календарь', async () => {
     google.refreshFails = true;
     await comedian.call('POST', '/me/busy-slots', {
       kind: 'busy',
@@ -319,15 +326,14 @@ describe.skipIf(!TEST_DATABASE_URL)('Google Календарь (Postgres, под
     const state = new URL(s.connectUrl).searchParams.get('state')!;
     await callback(`code=again&state=${encodeURIComponent(state)}`);
     await comedian.call('PUT', '/me/google', {});
-    expect(await status()).toMatchObject({ status: 'active', targetCalendarId: 'work' });
-    expect(google.ours('work').map((e) => e.summary)).toContain('Занят');
+    expect(await status()).toMatchObject({ status: 'active', targetCalendarId: 'own' });
+    expect(google.ours(ownCalendarId()!).map((e) => e.summary)).toContain('Занят');
   });
 
   it('отключение: записи удалены из Google, доступ отозван', async () => {
     const res = (await comedian.call('DELETE', '/me/google')).json();
     expect(res).toMatchObject({ connected: false });
     expect(res.connectUrl).toContain('accounts.google.com');
-    expect(google.ours('work')).toHaveLength(0);
     expect(ownCalendarId()).toBeUndefined();
     expect(google.revoked).toContain('rt-secret');
   });

@@ -124,17 +124,9 @@ export const GoogleCalendarStatus = z.object({
 });
 export type GoogleCalendarStatus = z.infer<typeof GoogleCalendarStatus>;
 
-export const GoogleCalendarChoice = z.object({
-  /** primary — основной календарь, own — отдельный Stand Up Calendar. */
-  id: z.string(),
-  name: z.string(),
-  primary: z.boolean(),
-  own: z.boolean(),
-});
-export type GoogleCalendarChoice = z.infer<typeof GoogleCalendarChoice>;
-
 export const GoogleCalendarSettings = z.object({
-  targetCalendarId: z.string().min(1).max(300).optional(),
+  /** Записываем только в свой календарь Stand Up Calendar; 'own' — создать его заново. */
+  targetCalendarId: z.literal('own').optional(),
   readBusy: z.boolean().optional(),
 });
 export type GoogleCalendarSettings = z.infer<typeof GoogleCalendarSettings>;

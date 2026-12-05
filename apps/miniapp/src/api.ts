@@ -9,7 +9,6 @@ import type {
   BusySlotInput,
   CalendarBusy,
   CalendarFeed,
-  GoogleCalendarChoice,
   GoogleCalendarSettings,
   GoogleCalendarStatus,
   CalendarResponse,
@@ -217,7 +216,6 @@ export const api = {
   calendarFeed: () => request<CalendarFeed>('GET', '/me/calendar-feed'),
   rotateCalendarFeed: () => request<CalendarFeed>('POST', '/me/calendar-feed/rotate', {}),
   google: () => request<GoogleCalendarStatus>('GET', '/me/google'),
-  googleCalendars: () => request<GoogleCalendarChoice[]>('GET', '/me/google/calendars'),
   putGoogle: (body: GoogleCalendarSettings) =>
     request<GoogleCalendarStatus>('PUT', '/me/google', body),
   disconnectGoogle: () => request<GoogleCalendarStatus>('DELETE', '/me/google'),

@@ -4,7 +4,6 @@ import { ru } from '@standup/shared';
 import { api } from '../api';
 import { haptic, isApplePlatform, openExternal, withConfirm } from '../telegram';
 import { BackButton, ErrorText, Screen } from '../ui';
-import { Select } from '../select';
 
 const t = ru.app;
 const PROMO_KEY = 'standup.calendarPromoHiddenAt';
@@ -91,7 +90,8 @@ export function CalendarPromo() {
 }
 
 /**
- * Google Календарь: подключение в одно окно Google, выбор календаря, занятость из Google.
+ * Google Календарь: подключение в одно окно Google, запись в отдельный календарь
+ * «Stand Up Calendar», занятость из Google.
  * Окно Google открывается в браузере; вернувшись в приложение, статус обновится сам.
  */
 function GoogleSection() {
@@ -107,11 +107,6 @@ function GoogleSection() {
   });
   const s = status.data;
   const active = s?.status === 'active';
-  const calendars = useQuery({
-    queryKey: ['googleCalendars'],
-    queryFn: api.googleCalendars,
-    enabled: active,
-  });
   const put = useMutation({
     mutationFn: api.putGoogle,
     onSuccess: (fresh) => {
@@ -124,7 +119,6 @@ function GoogleSection() {
     mutationFn: api.disconnectGoogle,
     onSuccess: (fresh) => {
       queryClient.setQueryData(['google'], fresh);
-      queryClient.removeQueries({ queryKey: ['googleCalendars'] });
       void queryClient.invalidateQueries({ queryKey: ['calendar'] });
     },
   });
@@ -156,29 +150,20 @@ function GoogleSection() {
       {active && (
         <>
           {s.email && <p className="hint">{g.connected(s.email)}</p>}
-          <label>
-            {g.target}
-            <Select
-              value={s.targetCalendarId ?? ''}
-              onChange={(v) => v && put.mutate({ targetCalendarId: v })}
+          {s.targetCalendarId ? (
+            <>
+              <p>{g.target(s.targetCalendarName ?? ru.google.ownCalendar)}</p>
+              <p className="hint">{g.ownHint}</p>
+            </>
+          ) : (
+            // Свой календарь удалили в Google — ошибка ниже, здесь кнопка вернуть его.
+            <button
+              disabled={put.isPending}
+              onClick={() => put.mutate({ targetCalendarId: 'own' })}
             >
-              {!s.targetCalendarId && (
-                <option value="" disabled>
-                  {g.targetNone}
-                </option>
-              )}
-              {(calendars.data ?? []).map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-              {/* Пока список не загружен — показываем текущий выбор. */}
-              {!calendars.data && s.targetCalendarId && (
-                <option value={s.targetCalendarId}>{s.targetCalendarName}</option>
-              )}
-            </Select>
-            {s.targetCalendarId === 'own' && <span className="field-hint">{g.ownHint}</span>}
-          </label>
+              {g.recreate}
+            </button>
+          )}
           <label className="checkbox">
             <input
               type="checkbox"
@@ -214,7 +199,7 @@ function GoogleSection() {
           </button>
         </>
       )}
-      <ErrorText error={status.error ?? calendars.error ?? put.error ?? disconnect.error} />
+      <ErrorText error={status.error ?? put.error ?? disconnect.error} />
     </section>
   );
 }

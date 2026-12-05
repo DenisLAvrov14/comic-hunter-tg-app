@@ -35,16 +35,6 @@ const BUSY_AHEAD_MS = 120 * DAY;
 /** Аренда синхронизации одного человека (с запасом на медленный Google). */
 const LOCK_MS = 5 * MINUTE;
 
-/** Особое значение «куда записывать»: отдельный календарь Stand Up Calendar. */
-export const OWN_CALENDAR = 'own';
-
-export interface CalendarChoice {
-  id: string;
-  name: string;
-  primary: boolean;
-  own: boolean;
-}
-
 export interface SyncLogger {
   warn: (obj: object, msg: string) => void;
 }
@@ -62,23 +52,26 @@ export class GoogleCalendarSync {
   // --- Подключение ---
 
   /**
-   * Код из окна Google → подключение. Новый аккаунт без выбора календаря — сразу заводим
-   * отдельный «Stand Up Calendar» (если человек разрешил), иначе пишем в основной.
+   * Код из окна Google → подключение. Записываем только в свой отдельный календарь
+   * «Stand Up Calendar»: заводим его сразу (или находим прежний).
    */
   async connect(userId: string, code: string): Promise<GoogleCalendarLink> {
     const tokens = await this.client.exchangeCode(code);
     if (!tokens.refreshToken) throw new Error('Google не выдал refresh-токен');
-    if (!tokens.scopes.includes(GOOGLE_SCOPES.events)) throw new MissingEventsScope();
-    const link = await putGoogleLink(this.db, {
+    if (
+      !tokens.scopes.includes(GOOGLE_SCOPES.events) ||
+      !tokens.scopes.includes(GOOGLE_SCOPES.appCreated)
+    ) {
+      throw new MissingEventsScope();
+    }
+    await putGoogleLink(this.db, {
       userId,
       googleEmail: tokens.email ?? '',
       refreshTokenEnc: this.cipher.encrypt(tokens.refreshToken),
       scopes: tokens.scopes.join(' '),
     });
     this.access.set(userId, { token: tokens.accessToken, expiresAt: tokens.expiresAt.getTime() });
-    if (link.targetCalendarId) return link;
-    const own = tokens.scopes.includes(GOOGLE_SCOPES.appCreated);
-    return this.setTarget(userId, own ? OWN_CALENDAR : 'primary');
+    return this.ensureOwnCalendar(userId);
   }
 
   /**
@@ -107,59 +100,26 @@ export class GoogleCalendarSync {
 
   // --- Куда записывать ---
 
-  /** Календари, в которые можно записывать, и отдельный Stand Up Calendar. */
-  async calendars(userId: string): Promise<CalendarChoice[]> {
-    const link = await this.activeLink(userId);
-    const list = await this.client.listCalendars(await this.token(link));
-    const writable = list.filter((c) => c.accessRole === 'owner' || c.accessRole === 'writer');
-    const choices: CalendarChoice[] = writable
-      .filter((c) => c.id !== link.ownCalendarId)
-      .map((c) => ({
-        id: c.primary ? 'primary' : c.id,
-        name: c.summary,
-        primary: !!c.primary,
-        own: false,
-      }))
-      .sort((a, b) => Number(b.primary) - Number(a.primary) || a.name.localeCompare(b.name, 'ru'));
-    if (link.scopes.includes(GOOGLE_SCOPES.appCreated)) {
-      choices.unshift({ id: OWN_CALENDAR, name: ru.google.ownCalendar, primary: false, own: true });
-    }
-    return choices;
-  }
-
-  /** Выбор календаря. Записи переедут при ближайшей синхронизации (её запускает вызывающий). */
-  async setTarget(userId: string, choice: string): Promise<GoogleCalendarLink> {
+  /**
+   * Свой календарь «Stand Up Calendar» как место записи: если его нет (не заводили или
+   * удалили в Google) — создаём. Записи переедут при ближайшей синхронизации.
+   */
+  async ensureOwnCalendar(userId: string): Promise<GoogleCalendarLink> {
     const link = await this.activeLink(userId);
     const token = await this.token(link);
-    let targetId = choice;
-    let name: string;
     let ownId = link.ownCalendarId;
-    if (choice === OWN_CALENDAR) {
-      if (!link.scopes.includes(GOOGLE_SCOPES.appCreated)) throw new UnknownCalendar();
-      const list = await this.client.listCalendars(token);
-      if (!ownId || !list.some((c) => c.id === ownId)) {
-        const user = await findUserById(this.db, userId);
-        ownId = await this.client.createCalendar(
-          token,
-          ru.google.ownCalendar,
-          user?.timezone ?? 'Europe/Moscow',
-        );
-      }
-      targetId = ownId;
-      name = ru.google.ownCalendar;
-    } else {
-      const list = await this.client.listCalendars(token);
-      const found = list.find(
-        (c) =>
-          (choice === 'primary' ? c.primary : c.id === choice) &&
-          (c.accessRole === 'owner' || c.accessRole === 'writer'),
+    if (!ownId || !(await this.client.listCalendars(token)).some((c) => c.id === ownId)) {
+      const user = await findUserById(this.db, userId);
+      ownId = await this.client.createCalendar(
+        token,
+        ru.google.ownCalendar,
+        user?.timezone ?? 'Europe/Moscow',
       );
-      if (!found) throw new UnknownCalendar();
-      name = found.summary;
     }
+    if (link.targetCalendarId === ownId) return link;
     return (await updateGoogleLink(this.db, userId, {
-      targetCalendarId: targetId,
-      targetCalendarName: name,
+      targetCalendarId: ownId,
+      targetCalendarName: ru.google.ownCalendar,
       ownCalendarId: ownId,
       syncedAt: null,
       lastError: null,
@@ -193,9 +153,13 @@ export class GoogleCalendarSync {
   }
 
   private async syncLocked(userId: string, now: Date): Promise<void> {
-    const link = await findGoogleLink(this.db, userId);
+    let link = await findGoogleLink(this.db, userId);
     if (!link || link.status !== 'active') return;
     try {
+      // Раньше можно было выбрать другой календарь — переносим записи в свой.
+      if (link.targetCalendarId && link.targetCalendarId !== link.ownCalendarId) {
+        link = await this.ensureOwnCalendar(userId);
+      }
       await this.push(link, now);
       if (
         link.readBusy &&
@@ -269,7 +233,7 @@ export class GoogleCalendarSync {
     }
   }
 
-  /** null — календаря назначения больше нет (удалён в Google): ждём, пока выберут новый. */
+  /** null — календаря назначения больше нет (удалён в Google): ждём, пока его создадут заново. */
   private async insert(
     link: GoogleCalendarLink,
     token: string,
@@ -343,16 +307,9 @@ export class NotConnected extends Error {
   }
 }
 
-export class UnknownCalendar extends Error {
-  constructor() {
-    super('Такого календаря нет или в него нельзя записывать');
-    this.name = 'UnknownCalendar';
-  }
-}
-
 export class MissingEventsScope extends Error {
   constructor() {
-    super('Не выдано разрешение на события календаря');
+    super('Не выданы разрешения на календарь');
     this.name = 'MissingEventsScope';
   }
 }
