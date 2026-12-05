@@ -2787,3 +2787,12 @@ label:not(.checkbox, .pick, .social-field)
 .field-group > .field-hint {
   padding-left: 14px;
 }
+
+/* В карточке-форме текст без поля (заголовок, подсказки, галочки, ссылки вроде «+ Ещё зал»)
+   стоит на той же линии, что подписи полей. Карточки без полей не затронуты. */
+.card:has(> label:not(.checkbox), > .fields, > .field-group)
+  > :is(h2, h3, p, .hint, .error, .field-hint, .field-label, .link-button, label.checkbox),
+.card .field-group > :is(.link-button, label.checkbox),
+.card .stack > .field-hint {
+  padding-left: 14px;
+}

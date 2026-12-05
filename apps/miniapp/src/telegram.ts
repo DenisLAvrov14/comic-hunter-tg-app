@@ -191,6 +191,9 @@ export interface MainButtonParams {
 export function setMainButton(p: MainButtonParams) {
   mainButton.setParams.ifAvailable({
     text: p.text,
+    // Цвета кнопки — из темы приложения (--button, --button-text), а не синие из Telegram.
+    backgroundColor: '#e4f26b',
+    textColor: '#121212',
     isVisible: true,
     isEnabled: p.enabled,
     isLoaderVisible: p.loading,

@@ -103,12 +103,13 @@ export function buildFeedPage(url: string): string {
 <meta name="robots" content="noindex">
 <title>${t.title}</title>
 <style>
-:root { color-scheme: light dark; }
-body { margin: 0; padding: 32px 16px; font: 16px/1.45 -apple-system, system-ui, sans-serif; }
+:root { color-scheme: dark; }
+body { margin: 0; padding: 32px 16px; background: #0e0e0e; color: #f4f4f2; font: 16px/1.45 -apple-system, system-ui, sans-serif; }
 main { max-width: 420px; margin: 0 auto; display: grid; gap: 12px; }
-h1 { margin: 0; font-size: 24px; }
-p { margin: 0; opacity: .7; font-size: 14px; }
-a.button { display: block; padding: 14px; border-radius: 12px; background: #2481cc; color: #fff; text-align: center; text-decoration: none; font-weight: 600; }
+h1 { margin: 0 0 4px; font-size: 28px; font-weight: 500; letter-spacing: -0.02em; }
+p { margin: 0; color: #8b8b8b; font-size: 14px; }
+a.button { display: block; padding: 14px; border-radius: 999px; background: #e4f26b; color: #121212; text-align: center; text-decoration: none; font-weight: 600; }
+a.button + a.button { background: #2a2a2a; color: #f4f4f2; }
 code { overflow-wrap: anywhere; font-size: 12px; }
 </style>
 </head>
