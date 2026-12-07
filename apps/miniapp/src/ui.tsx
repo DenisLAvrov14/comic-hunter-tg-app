@@ -5,6 +5,7 @@ import { filterCityNames, regionOf, regions, ru, type City, type Region } from '
 import { api } from './api';
 import { haptic, isInTelegram, onMainButton, setMainButton, showBackButton } from './telegram';
 import { Select } from './select';
+import { Icon, type IconName } from './icons';
 
 const t = ru.app;
 
@@ -126,6 +127,18 @@ export function useRequired(fields: Array<[label: string, filled: boolean]>) {
 export function MissingText({ missing }: { missing: string[] }) {
   if (missing.length === 0) return null;
   return <p className="error">{t.missing(missing.join(', '))}</p>;
+}
+
+/** Пустой список: иконка в круге и короткая подпись, а не одинокая серая строка. */
+export function Empty({ text, icon = 'inbox' }: { text: string; icon?: IconName }) {
+  return (
+    <div className="empty-state">
+      <span className="empty-icon">
+        <Icon name={icon} />
+      </span>
+      <p>{text}</p>
+    </div>
+  );
 }
 
 export function ErrorText({ error }: { error: unknown }) {

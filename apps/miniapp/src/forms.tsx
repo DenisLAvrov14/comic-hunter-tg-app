@@ -235,7 +235,7 @@ function ExperienceFields({
   const digits = (v: string, max: number) => v.replace(/\D/g, '').slice(0, max);
   return (
     <>
-      <div className="row">
+      <div className="fields">
         <label className={missing.includes(t.fields.startedYear) ? 'invalid' : undefined}>
           {t.fields.startedYear}
           <Select value={draft.startedYear} onChange={(v) => set('startedYear', v)}>

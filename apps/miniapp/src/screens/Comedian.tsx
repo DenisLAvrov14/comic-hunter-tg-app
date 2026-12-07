@@ -24,6 +24,7 @@ import { haptic, openTelegramUrl, withConfirm } from '../telegram';
 import {
   BackButton,
   CitySelect,
+  Empty,
   ErrorText,
   MainButton,
   MissingText,
@@ -334,7 +335,7 @@ export function InboxScreen() {
         <>
           <h2>{t.inbox.invitations}</h2>
           {data.invitations.length === 0 ? (
-            <p className="hint">{t.inbox.empty}</p>
+            <Empty text={t.inbox.empty} />
           ) : (
             data.invitations.map((item) => (
               <InvitationCard key={item.participation.id} item={item} />
@@ -342,7 +343,7 @@ export function InboxScreen() {
           )}
           <h2>{t.inbox.applications}</h2>
           {data.applications.length === 0 ? (
-            <p className="hint">{t.inbox.empty}</p>
+            <Empty text={t.inbox.empty} />
           ) : (
             <div className="list">
               {data.applications.map((item) => (

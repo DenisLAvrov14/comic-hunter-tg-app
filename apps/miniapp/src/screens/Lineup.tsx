@@ -39,7 +39,7 @@ import {
 } from '../events-ui';
 import { formatTime } from '../format';
 import { haptic, openTelegramUrl, setVerticalSwipes, withConfirm } from '../telegram';
-import { BackButton, ErrorText, MissingText, Screen, TextField, useRequired } from '../ui';
+import { BackButton, Empty, ErrorText, MissingText, Screen, TextField, useRequired } from '../ui';
 
 const t = ru.app;
 const l = t.lineup;
@@ -289,7 +289,7 @@ function AcceptedList({
     reorder.mutate(next.map((x) => x.id));
   }
 
-  if (order.length === 0) return <p className="hint">{t.manage.empty}</p>;
+  if (order.length === 0) return <Empty text={t.manage.empty} icon="people" />;
   const canDrag = rights.reorder && active;
   // Отмечать «пришёл / не пришёл» имеет смысл, когда событие уже началось.
   const started = Date.now() >= new Date(event.startsAt).getTime();
@@ -471,7 +471,7 @@ function Applications({
     setRunning(false);
   }
 
-  if (items.length === 0) return <p className="hint">{t.manage.empty}</p>;
+  if (items.length === 0) return <Empty text={t.manage.empty} icon="people" />;
   const disabled = !active || running || action.busy !== null;
   return (
     <>
@@ -598,7 +598,7 @@ function SimpleList({
   action: ReturnType<typeof useParticipationAction>;
   disabled: boolean;
 }) {
-  if (items.length === 0) return <p className="hint">{t.manage.empty}</p>;
+  if (items.length === 0) return <Empty text={t.manage.empty} icon="people" />;
   return (
     <div className="list">
       {items.map((item) => (
@@ -1084,7 +1084,7 @@ export function HostingScreen() {
       ) : error ? (
         <ErrorText error={error} />
       ) : data.length === 0 ? (
-        <p className="hint">{t.hosting.empty}</p>
+        <Empty text={t.hosting.empty} icon="mic" />
       ) : (
         <div className="list">
           {data.map(({ event, status }) => (

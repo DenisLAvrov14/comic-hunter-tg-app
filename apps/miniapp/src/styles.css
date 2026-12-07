@@ -2792,7 +2792,7 @@ label:not(.checkbox, .pick, .social-field)
 /* В карточке-форме текст без поля (заголовок, подсказки, галочки, ссылки вроде «+ Ещё зал»)
    стоит на той же линии, что подписи полей. Карточки без полей не затронуты. */
 .card:has(> label:not(.checkbox), > .fields, > .field-group)
-  > :is(h2, h3, p, .hint, .error, .field-hint, .field-label, .link-button, label.checkbox),
+  > :is(p, .hint, .error, .field-hint, .field-label, .link-button, label.checkbox),
 .card .field-group > :is(.link-button, label.checkbox),
 .card .stack > .field-hint {
   padding-left: 14px;
@@ -2876,4 +2876,294 @@ button.calendar-promo-later {
   padding: 12px 14px;
   border-radius: var(--radius-field);
   background: var(--surface);
+}
+
+/* ============================================================================
+   Детали: глубина поверхностей, плитки событий, меню с иконками, пустые состояния,
+   одна линия для подписей всех полей.
+   ========================================================================== */
+
+/* Тонкий блик по верхнему краю — карточки читаются слоями, а не плоскими пятнами. */
+.card,
+.event-card,
+nav.list > a,
+.empty-state,
+.tabbar-inner {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.045);
+}
+
+.card .event-card {
+  box-shadow: none;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* --- Карточка события: плитка даты, время, теги, заполненность --- */
+
+.event-card.event-tile {
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+  padding: 16px 18px 16px 16px;
+}
+
+.event-date {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 66px;
+  border-radius: 20px;
+  background: var(--surface);
+  font-variant-numeric: tabular-nums;
+}
+
+.event-date-day {
+  font-size: 25px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.event-date-month {
+  margin-top: 4px;
+  color: var(--hint);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+/* Ближайшее в списке — лаймовая плитка, как выделенный день в календаре. */
+.list > .event-tile:first-child .event-date {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.list > .event-tile:first-child .event-date-month {
+  color: color-mix(in srgb, var(--accent-text) 65%, transparent);
+}
+
+.event-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.event-tile .event-when {
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.event-title {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+/* Счётчик в углу не наезжает на название. */
+.event-tile:has(.badge-count) .event-body {
+  padding-right: 24px;
+}
+
+.event-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  color: var(--hint);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.event-tags .tag {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+}
+
+.event-place {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.event-fill {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 2px;
+  color: var(--hint);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.fill-bar {
+  flex: 0 0 64px;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text) 13%, transparent);
+}
+
+.fill-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+}
+
+.event-fill-text {
+  min-width: 0;
+}
+
+/* --- Меню «Ещё»: иконка в круге слева, стрелка справа --- */
+
+nav.list > a.menu-link {
+  justify-content: flex-start;
+  gap: 14px;
+  min-height: 64px;
+  padding: 10px 20px 10px 10px;
+  font-weight: 500;
+}
+
+.menu-icon {
+  display: grid;
+  flex: 0 0 44px;
+  place-items: center;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--surface);
+}
+
+.menu-icon svg,
+.empty-icon svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+nav.list > a.menu-link .menu-badge {
+  position: static;
+}
+
+/* --- Пустое состояние --- */
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 26px 20px;
+  border-radius: var(--radius-card);
+  background: var(--section-bg);
+  text-align: center;
+}
+
+.empty-state p {
+  margin: 0;
+  color: var(--hint);
+  font-size: 15px;
+}
+
+.empty-icon {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--accent);
+}
+
+.card .empty-state {
+  padding: 12px 0 4px;
+  background: transparent;
+  box-shadow: none;
+}
+
+/* --- Подписи полей на одной линии ---
+   Соцсети: название сети стоит на той же линии, что подписи остальных полей. */
+.social-name {
+  flex-basis: 98px;
+  padding-left: 14px;
+}
+
+/* Поля в ряд: подписи сверху на одной высоте, поля — по одной линии. */
+.fields > label {
+  justify-content: flex-end;
+}
+
+/* Галочка — своя: скруглённый квадрат, отмеченная — лаймовая с тёмной галкой. */
+input[type='checkbox'] {
+  appearance: none;
+  display: inline-grid;
+  flex: 0 0 22px;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  padding: 0;
+  border: 1.5px solid color-mix(in srgb, var(--text) 28%, transparent);
+  border-radius: 7px;
+  background: transparent;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s;
+}
+
+input[type='checkbox']:checked {
+  border-color: var(--accent);
+  background: var(--accent)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23121212' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E")
+    center / 14px no-repeat;
+}
+
+input[type='checkbox']:focus-visible {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent);
+}
+
+/* Пояснения — одним размером на всех экранах: мельче основного текста, не спорят с ним. */
+p.hint,
+.card > p.hint {
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+/* Плитка события внутри карточки (приглашение, шапка управления) — без второго отступа. */
+.card .event-card.event-tile {
+  padding: 0;
+}
+
+/* Три кнопки в ряд: слова не рвутся посередине («Предложит-ь»), подпись чуть мельче. */
+.action-bar button {
+  padding-left: 6px;
+  padding-right: 6px;
+  font-size: 14px;
+  overflow-wrap: normal;
+  hyphens: none;
+}
+
+.card.invitation {
+  padding: 16px;
 }

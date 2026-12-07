@@ -6,24 +6,12 @@ import { api, setToken } from './api';
 import { useMe } from './auth';
 import { haptic, withConfirm } from './telegram';
 import { ErrorText, Screen } from './ui';
+import { Icon, type IconName } from './icons';
 
 const t = ru.app;
 const ROLE_KEY = 'standup.activeRole';
 
 // Контуры значков, рисуются по одному шаблону в Icon.
-const ICONS = {
-  calendar:
-    'M6 5h12a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3zM3 10h18M8 3v4M16 3v4',
-  search: 'M11 4a7 7 0 1 1 0 14 7 7 0 0 1 0-14zM20 20l-4-4',
-  inbox: 'M4 13h5l1.5 3h3l1.500-3h5M6 5h12l2 8v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-5z',
-  person: 'M12 4a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM4 21a8 8 0 0 1 16 0',
-  people:
-    'M9 5a3.500 3.500 0 1 1 0 7 3.500 3.500 0 0 1 0-7zM2.500 20a6.500 6.500 0 0 1 13 0M16 5.300a3.500 3.500 0 0 1 0 6.400M18 14.500a6.500 6.500 0 0 1 3.500 5.500',
-  mic: 'M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM6 11a6 6 0 0 0 12 0M12 17v4',
-  pin: 'M12 21s7-6.200 7-12a7 7 0 0 0-14 0c0 5.800 7 12 7 12zM12 6.500a2.500 2.500 0 1 1 0 5 2.500 2.500 0 0 1 0-5z',
-  more: 'M5 11a1 1 0 1 1 0 2 1 1 0 0 1 0-2zM12 11a1 1 0 1 1 0 2 1 1 0 0 1 0-2zM19 11a1 1 0 1 1 0 2 1 1 0 0 1 0-2z',
-  map: 'M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14',
-} as const;
 
 /** Какой счётчик из /me/badges показывать на вкладке; more — сумма для «Ещё». */
 type BadgeKey = keyof Badges | 'more';
@@ -34,7 +22,7 @@ const badgeCount = (b: Badges | undefined, key: BadgeKey) =>
 interface Tab {
   path: string;
   label: string;
-  icon: keyof typeof ICONS;
+  icon: IconName;
   badge?: BadgeKey;
 }
 
@@ -121,14 +109,6 @@ export function ActiveRoleProvider({ children }: { children: ReactNode }) {
     [me.roles, stored],
   );
   return <ActiveRoleContext.Provider value={value}>{children}</ActiveRoleContext.Provider>;
-}
-
-function Icon({ name }: { name: keyof typeof ICONS }) {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d={ICONS[name]} />
-    </svg>
-  );
 }
 
 function RoleSwitch() {
@@ -219,22 +199,25 @@ export function RoleHome() {
   return <Navigate to={tabsOf(active)[0]!.path} replace />;
 }
 
-function OwnedVenuesLink() {
-  const badges = useBadges();
+/** Пункт меню «Ещё»: иконка в круге, подпись, счётчик и стрелка. */
+function MenuLink({
+  to,
+  icon,
+  label,
+  count = 0,
+}: {
+  to: string;
+  icon: IconName;
+  label: string;
+  count?: number;
+}) {
   return (
-    <Link to="/my-venues">
-      <span className="grow">{t.menu.ownedVenues}</span>
-      <Count n={badges.data?.venueRequests ?? 0} className="menu-badge" />
-    </Link>
-  );
-}
-
-function AdminLink() {
-  const badges = useBadges();
-  return (
-    <Link to="/admin">
-      <span className="grow">{t.menu.admin}</span>
-      <Count n={badges.data?.admin ?? 0} className="menu-badge" />
+    <Link to={to} className="menu-link">
+      <span className="menu-icon">
+        <Icon name={icon} />
+      </span>
+      <span className="grow">{label}</span>
+      <Count n={count} className="menu-badge" />
     </Link>
   );
 }
@@ -242,6 +225,7 @@ function AdminLink() {
 export function MoreScreen() {
   const { active } = useActiveRole();
   const { me } = useMe();
+  const badges = useBadges();
   const remove = useMutation({
     mutationFn: api.deleteMe,
     onSuccess: () => {
@@ -265,26 +249,50 @@ export function MoreScreen() {
   return (
     <Screen title={t.tabs.more}>
       <nav className="list">
-        {me.roles.includes('comedian') && <Link to="/profile">{t.menu.profile}</Link>}
-        {me.roles.includes('comedian') && <Link to="/calendars">{t.menu.calendars}</Link>}
-        {me.roles.includes('organizer') && <Link to="/organizer">{t.menu.organizerProfile}</Link>}
-        {me.ownedVenues > 0 && <OwnedVenuesLink />}
-        {active !== 'organizer' && <Link to="/venues">{t.menu.venues}</Link>}
-        <Link to="/settings">{t.menu.notifications}</Link>
-        <Link to="/roles">{t.menu.roles}</Link>
-        {me.isAdmin && <AdminLink />}
+        {me.roles.includes('comedian') && (
+          <MenuLink to="/profile" icon="mic" label={t.menu.profile} />
+        )}
+        {me.roles.includes('comedian') && (
+          <MenuLink to="/calendars" icon="sync" label={t.menu.calendars} />
+        )}
+        {me.roles.includes('organizer') && (
+          <MenuLink to="/organizer" icon="briefcase" label={t.menu.organizerProfile} />
+        )}
+        {me.ownedVenues > 0 && (
+          <MenuLink
+            to="/my-venues"
+            icon="building"
+            label={t.menu.ownedVenues}
+            count={badges.data?.venueRequests ?? 0}
+          />
+        )}
+        {active !== 'organizer' && <MenuLink to="/venues" icon="pin" label={t.menu.venues} />}
+        <MenuLink to="/settings" icon="bell" label={t.menu.notifications} />
+        <MenuLink to="/roles" icon="swap" label={t.menu.roles} />
+        {me.isAdmin && (
+          <MenuLink
+            to="/admin"
+            icon="shield"
+            label={t.menu.admin}
+            count={badges.data?.admin ?? 0}
+          />
+        )}
       </nav>
       <section className="account-delete">
-        <p className="hint">{t.account.deleteHint}</p>
         <button
           type="button"
           className="danger"
           disabled={remove.isPending}
           onClick={() => {
-            withConfirm(t.account.deleteConfirm, () => remove.mutate(), {
-              title: t.account.delete,
-              ok: t.confirm.delete,
-            });
+            // Что удалится — объясняем в подтверждении, а не постоянным текстом на экране.
+            withConfirm(
+              `${t.account.deleteHint}\n\n${t.account.deleteConfirm}`,
+              () => remove.mutate(),
+              {
+                title: t.account.delete,
+                ok: t.confirm.delete,
+              },
+            );
           }}
         >
           {t.account.delete}

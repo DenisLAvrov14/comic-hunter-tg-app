@@ -22,6 +22,16 @@ export function formatDateTime(iso: string, tz: string): string {
   }).format(new Date(iso));
 }
 
+/** Части даты для плитки в карточке: { day: '9', month: 'дек', weekday: 'ср' }. */
+export function dateTile(iso: string, tz: string): { day: string; month: string; weekday: string } {
+  const parts = Object.fromEntries(
+    fmt(tz, { weekday: 'short', day: 'numeric', month: 'short' })
+      .formatToParts(new Date(iso))
+      .map((p) => [p.type, p.value.replace('.', '')]),
+  );
+  return { day: parts.day ?? '', month: parts.month ?? '', weekday: parts.weekday ?? '' };
+}
+
 /** «20:00» */
 export function formatTime(iso: string, tz: string): string {
   return fmt(tz, { hour: '2-digit', minute: '2-digit' }).format(new Date(iso));

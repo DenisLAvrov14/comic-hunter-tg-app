@@ -10,7 +10,7 @@ import {
   type StaffStatus,
 } from '@standup/shared';
 import { api, ApiRequestError } from './api';
-import { formatDateTime, formatRange } from './format';
+import { dateTile, formatDateTime, formatRange, formatTime } from './format';
 import { haptic, withConfirm } from './telegram';
 import { ErrorText } from './ui';
 
@@ -82,19 +82,39 @@ export function EventCard({
   /** Счётчик того, что ждёт ответа (заявки), — как непрочитанные. */
   badge?: number;
 }) {
+  const day = dateTile(e.startsAt, e.timezone);
+  const fill = e.slotsCount > 0 ? Math.min(100, (e.acceptedCount / e.slotsCount) * 100) : 0;
   return (
-    <Link className="event-card" to={to}>
+    <Link className="event-card event-tile" to={to}>
       {badge > 0 && <span className="badge-count">{badge}</span>}
-      <span className="event-when">{formatDateTime(e.startsAt, e.timezone)}</span>
-      <strong>{e.title}</strong>
-      <span className="hint">
-        {t.formats[e.format]} · {languagesShort(e.languages)} · {e.venue.name}
-        {city ? `, ${city}` : ''}
+      <span className="event-date" aria-hidden="true">
+        <span className="event-date-day">{day.day}</span>
+        <span className="event-date-month">{day.month}</span>
       </span>
-      <span className="hint">
-        {e.status !== 'recruiting' ? `${t.eventStatuses[e.status]} · ` : ''}
-        {t.events.slots(e.acceptedCount, e.slotsCount)}
-        {extra ? ` · ${extra}` : ''}
+      <span className="event-body">
+        <span className="event-when">
+          {day.weekday}, {formatTime(e.startsAt, e.timezone)}
+          <span className="visually-hidden"> {formatDateTime(e.startsAt, e.timezone)}</span>
+        </span>
+        <strong className="event-title">{e.title}</strong>
+        <span className="event-tags">
+          <span className="tag">{t.formats[e.format]}</span>
+          <span className="tag">{languagesShort(e.languages)}</span>
+          <span className="event-place">
+            {e.venue.name}
+            {city ? `, ${city}` : ''}
+          </span>
+        </span>
+        <span className="event-fill">
+          <span className="fill-bar" aria-hidden="true">
+            <span style={{ width: `${fill}%` }} />
+          </span>
+          <span className="event-fill-text">
+            {e.status !== 'recruiting' ? `${t.eventStatuses[e.status]} · ` : ''}
+            {t.events.slots(e.acceptedCount, e.slotsCount)}
+            {extra ? ` · ${extra}` : ''}
+          </span>
+        </span>
       </span>
     </Link>
   );

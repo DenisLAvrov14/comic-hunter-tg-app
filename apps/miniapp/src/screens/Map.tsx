@@ -7,7 +7,7 @@ import { useMe } from '../auth';
 import { ComedianCardView } from '../comedian-card';
 import { formatDateTime, todayLocal } from '../format';
 import { haptic } from '../telegram';
-import { CitySelect, ErrorText, Screen, useCities } from '../ui';
+import { CitySelect, Empty, ErrorText, Screen, useCities } from '../ui';
 import { DateInput } from '../pickers';
 
 const t = ru.app;
@@ -51,7 +51,7 @@ export function MapScreen() {
       ) : error ? (
         <ErrorText error={error} />
       ) : data.length === 0 ? (
-        <p className="hint">{m.empty}</p>
+        <Empty text={m.empty} icon="map" />
       ) : (
         <div className="list">
           {data.map((e) => (

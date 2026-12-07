@@ -14,7 +14,7 @@ import { ConflictList } from '../events-ui';
 import { useMe } from '../auth';
 import { formatDateTime, formatTime, toLocalParts } from '../format';
 import { haptic } from '../telegram';
-import { CitySelect, ErrorText, MissingText, Screen, TextField, useRequired } from '../ui';
+import { CitySelect, Empty, ErrorText, MissingText, Screen, TextField, useRequired } from '../ui';
 import { DateInput, TimeInput } from '../pickers';
 import { Select } from '../select';
 
@@ -108,7 +108,7 @@ export function CalendarScreen() {
           {selected && <Day date={selected} items={byDay.get(selected) ?? []} tz={tz} />}
         </>
       ) : byDay.size === 0 ? (
-        <p className="hint">{c.empty}</p>
+        <Empty text={c.empty} icon="calendar" />
       ) : (
         [...byDay.entries()]
           .sort(([a], [b]) => a.localeCompare(b))
@@ -165,7 +165,7 @@ function Day({ date, items, tz }: { date: string; items: Item[]; tz: string }) {
   return (
     <section className="stack">
       <h2 className="day-title">{dayTitle(date)}</h2>
-      {items.length === 0 && <p className="hint">{c.empty}</p>}
+      {items.length === 0 && <Empty text={c.empty} icon="calendar" />}
       {items.map((item) =>
         item.type === 'gig' ? (
           <GigCard key={item.participationId} gig={item} />
