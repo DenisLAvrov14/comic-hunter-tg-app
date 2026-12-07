@@ -26,6 +26,7 @@ const {
   comedianProfiles,
   organizerProfiles,
   users,
+  venueRepresentatives,
 } = schema;
 const t = ru.notify;
 
@@ -221,6 +222,56 @@ async function renderVenueReview(
   );
 }
 
+/** Владельцы площадок и представители: назначение, запрос доступа и ответ на него. */
+async function renderVenueOwner(
+  db: DbOrTx,
+  n: ScheduledNotification,
+  links: LinkConfig,
+  msg: (text: string, buttons?: InlineButton[][]) => Rendered,
+): Promise<Rendered> {
+  const venueId = String(n.payload.venueId ?? '');
+  const [venue] = await db.select().from(venues).where(eq(venues.id, venueId));
+  if (!venue) return { skip: 'no_venue' };
+  const myVenues = appLink(links, 'o_venues');
+  const toCabinet = myVenues ? [[{ text: t.openMyVenues, url: myVenues }]] : [];
+  const rep = async (userId: string) => {
+    const [row] = await db
+      .select({ status: venueRepresentatives.status })
+      .from(venueRepresentatives)
+      .where(
+        and(eq(venueRepresentatives.venueId, venueId), eq(venueRepresentatives.userId, userId)),
+      );
+    return row?.status ?? null;
+  };
+  switch (n.kind) {
+    case 'venue_owner_granted':
+      if (venue.ownerId !== n.userId) return { skip: 'not_owner' };
+      return msg(t.venueOwnerGranted(venue.name), toCabinet);
+    case 'venue_access_requested': {
+      // Пока сообщение ждало, владелец мог смениться или уже ответить.
+      const organizerId = String(n.payload.userId ?? '');
+      if (venue.ownerId !== n.userId) return { skip: 'not_owner' };
+      if ((await rep(organizerId)) !== 'pending') return { skip: 'answered' };
+      const [u] = await db
+        .select({ username: users.telegramUsername })
+        .from(users)
+        .where(eq(users.id, organizerId));
+      const name = await organizerName(db, organizerId);
+      return msg(
+        t.venueAccessRequested(u?.username ? `${name} (@${u.username})` : name, venue.name),
+        toCabinet,
+      );
+    }
+    case 'venue_access_granted':
+      if ((await rep(n.userId)) !== 'approved') return { skip: 'changed' };
+      return msg(t.venueAccessGranted(venue.name), [openButton(links, '')]);
+    case 'venue_access_declined':
+      return msg(t.venueAccessDeclined(venue.name));
+    default:
+      return msg(t.venueAccessRevoked(venue.name));
+  }
+}
+
 export async function renderNotification(
   db: DbOrTx,
   n: ScheduledNotification,
@@ -246,6 +297,16 @@ export async function renderNotification(
 
   if (n.kind === 'venue_submitted' || n.kind === 'venue_approved' || n.kind === 'venue_rejected') {
     return renderVenueReview(db, n, links, msg);
+  }
+
+  if (
+    n.kind === 'venue_owner_granted' ||
+    n.kind === 'venue_access_requested' ||
+    n.kind === 'venue_access_granted' ||
+    n.kind === 'venue_access_declined' ||
+    n.kind === 'venue_access_revoked'
+  ) {
+    return renderVenueOwner(db, n, links, msg);
   }
 
   if (n.kind === 'day_digest' || n.kind === 'day_digest_repeat') {

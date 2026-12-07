@@ -13,6 +13,7 @@ import { meRoutes } from './routes/me';
 import { calendarRoutes, icsRoutes } from './routes/calendar';
 import { eventRoutes } from './routes/events';
 import { internalRoutes } from './routes/internal';
+import { venueOwnerRoutes } from './routes/venueOwners';
 import { referenceRoutes } from './routes/reference';
 import { lineupRoutes } from './routes/lineup';
 import { refreshEventChatTitle, refreshEventPosts, type ChatPoster } from '@standup/notify';
@@ -104,6 +105,7 @@ export async function buildApp({ config, db, storage, poster, googleFetch }: App
       await api.register(meRoutes, { db, storage, onEventChanged, google: google?.sync ?? null });
       await api.register(referenceRoutes, { db, storage });
       await api.register(eventRoutes, { db, storage, onEventChanged });
+      await api.register(venueOwnerRoutes, { db, storage });
       await api.register(lineupRoutes, { db, storage });
       await api.register(postRoutes, { db, poster, links });
       await api.register(calendarRoutes, { db, publicBaseUrl: config.publicBaseUrl });

@@ -4,6 +4,7 @@ import { localToUtc } from '@standup/domain';
 import {
   TEST_DATABASE_URL,
   login,
+  approveVenue,
   setupTestApp,
   telegramIdBase,
   type TestClient,
@@ -81,6 +82,7 @@ describe.skipIf(!TEST_DATABASE_URL)('API события и набор (Postgres)
         cityId: moscowId,
       })
     ).json().id;
+    await approveVenue(ctx.db, venueId);
     venue2Id = (
       await org.call('POST', '/venues', {
         kind: 'club',
@@ -90,6 +92,7 @@ describe.skipIf(!TEST_DATABASE_URL)('API события и набор (Postgres)
         cityId: moscowId,
       })
     ).json().id;
+    await approveVenue(ctx.db, venue2Id);
     a = await comedian(1, 'Аня');
     b = await comedian(2, 'Боря');
     c = await comedian(3, 'Вера');

@@ -4,6 +4,7 @@ import type { AdminPerson, PendingVenue, Venue, VenueListItem } from '@standup/s
 import {
   TEST_ADMIN_TELEGRAM_ID,
   TEST_DATABASE_URL,
+  approveVenue,
   login,
   setupTestApp,
   telegramIdBase,
@@ -89,8 +90,8 @@ describe.skipIf(!TEST_DATABASE_URL)('API админка (Postgres)', () => {
     expect(await visible(org)).toContain(venue.id);
     expect(await visible(other)).not.toContain(venue.id);
 
-    // Автор может сразу ставить её в события, другие — нет.
-    expect((await createEvent(org, venue.id)).statusCode).toBe(201);
+    // До модерации события на ней не ставит никто, даже автор.
+    expect((await createEvent(org, venue.id)).statusCode).toBe(400);
     expect((await createEvent(other, venue.id)).statusCode).toBe(400);
 
     const pending = (await admin.call('GET', '/admin/venues')).json() as PendingVenue[];
@@ -105,19 +106,26 @@ describe.skipIf(!TEST_DATABASE_URL)('API админка (Postgres)', () => {
     const res = await admin.call('POST', `/admin/venues/${venue.id}/approve`);
     expect(res.json()).toEqual({ result: 'approved' });
     expect(await visible(other)).toContain(venue.id);
-    expect((await createEvent(other, venue.id)).statusCode).toBe(201);
+    // Автор прошёл модерацию — он владелец: ставит события сам, остальные — с его разрешения.
+    expect((await createEvent(org, venue.id)).statusCode).toBe(201);
+    expect((await createEvent(other, venue.id)).statusCode).toBe(400);
 
-    // В списке — кто добавил (связаться) и афиша: оба опубликованных события.
-    const listed = (
-      (await other.call('GET', `/venues?city=${moscow}`)).json() as VenueListItem[]
-    ).find((v) => v.id === venue.id);
-    expect(listed?.owner?.name).toBe(`Орг ${base}`);
-    expect(listed?.kind).toBe('club');
-    expect(listed?.afisha.total).toBe(2);
-    expect(listed?.afisha.items[0]?.title).toBe('Опен');
+    // Владельца в карточке видит только админ; афиша — опубликованное событие.
+    const listed = async (by: TestClient) =>
+      ((await by.call('GET', `/venues?city=${moscow}`)).json() as VenueListItem[]).find(
+        (v) => v.id === venue.id,
+      );
+    const forOther = await listed(other);
+    expect(forOther?.owner).toBeNull();
+    expect(forOther?.access).toBe('none');
+    expect(forOther?.kind).toBe('club');
+    expect(forOther?.afisha.total).toBe(1);
+    expect(forOther?.afisha.items[0]?.title).toBe('Опен');
+    expect((await listed(org))?.access).toBe('owner');
+    expect((await listed(admin))?.owner?.name).toBe(`Орг ${base}`);
 
     await ctx.deliver();
-    expect(sentTo(org).some((m) => m.text.includes('проверена'))).toBe(true);
+    expect(sentTo(org).some((m) => m.text.includes('прошла модерацию'))).toBe(true);
 
     // Повторно проверить нельзя.
     expect((await admin.call('POST', `/admin/venues/${venue.id}/reject`)).statusCode).toBe(409);
@@ -141,7 +149,13 @@ describe.skipIf(!TEST_DATABASE_URL)('API админка (Postgres)', () => {
 
   it('отказ при событиях скрывает площадку, события остаются', async () => {
     const venue = await addVenue(org, `Призрак ${base}`);
+    // Событие на площадке, которая снова на проверке (так бывало до модерации площадок).
+    await approveVenue(ctx.db, venue.id);
     const event = (await createEvent(org, venue.id)).json() as { id: string };
+    await ctx.db
+      .update(schema.venues)
+      .set({ status: 'pending' })
+      .where(eq(schema.venues.id, venue.id));
     const res = await admin.call('POST', `/admin/venues/${venue.id}/reject`, {
       reason: 'Такой нет',
     });
@@ -247,6 +261,99 @@ describe.skipIf(!TEST_DATABASE_URL)('API админка (Postgres)', () => {
       200,
     );
     expect((await org.call('PATCH', `/venues/${venue.id}`, { capacity: 6 })).statusCode).toBe(403);
+  });
+
+  it('владелец площадки решает, кто из организаторов ставит на ней события', async () => {
+    const third = await organizer(base + 2, `Третий ${base}`);
+    await botStarted(third);
+    const owner = await login(ctx.app, base + 3, `Владелец ${base}`);
+    await botStarted(owner);
+    const venue = await addVenue(org, `Своя ${base}`);
+    await admin.call('POST', `/admin/venues/${venue.id}/approve`);
+    expect((await owner.call('GET', '/me')).json().ownedVenues).toBe(0);
+    // Прошла модерацию — автор стал владельцем.
+    const ownedBy = async () =>
+      (
+        (await admin.call('GET', '/admin/venue-owners')).json() as Array<{
+          venueId: string;
+          owner: { id: string };
+        }>
+      ).find((o) => o.venueId === venue.id)?.owner.id;
+    expect(await ownedBy()).toBe(org.userId);
+
+    // Админ назначает владельца: ему сообщение и кабинет.
+    await admin.call('PUT', `/admin/venues/${venue.id}/owner`, { userId: owner.userId });
+    expect((await owner.call('GET', '/me')).json().ownedVenues).toBe(1);
+    const owners = (await admin.call('GET', '/admin/venue-owners')).json() as Array<{
+      venueId: string;
+      owner: { id: string };
+    }>;
+    expect(owners.find((o) => o.venueId === venue.id)?.owner.id).toBe(owner.userId);
+
+    // Теперь чужой организатор событие на площадке не ставит.
+    const access = async (c: TestClient) =>
+      ((await c.call('GET', `/venues?city=${moscow}`)).json() as VenueListItem[]).find(
+        (v) => v.id === venue.id,
+      )?.access;
+    expect(await access(third)).toBe('none');
+    const denied = await createEvent(third, venue.id);
+    expect(denied.statusCode).toBe(400);
+    expect(denied.json().error.message).toContain('владелец');
+
+    // Просит доступ — владельцу запрос и счётчик.
+    const asked = await third.call('POST', `/venues/${venue.id}/access-request`);
+    expect(asked.json()).toEqual({ access: 'pending' });
+    expect((await third.call('POST', `/venues/${venue.id}/access-request`)).statusCode).toBe(409);
+    expect((await owner.call('GET', '/me/badges')).json().venueRequests).toBe(1);
+    await ctx.deliver();
+    const texts = (c: TestClient) => sentTo(c).map((m) => m.text);
+    expect(texts(owner).some((x) => x.includes(`Третий ${base}`))).toBe(true);
+    let cabinet = (await owner.call('GET', '/me/venues/owned')).json();
+    expect(cabinet[0].requests.map((p: { id: string }) => p.id)).toEqual([third.userId]);
+    // Чужой кабинет не трогает.
+    expect(
+      (await org.call('PUT', `/venues/${venue.id}/representatives/${third.userId}`)).statusCode,
+    ).toBe(404);
+
+    // Владелец разрешает — событие ставится.
+    cabinet = (
+      await owner.call('PUT', `/venues/${venue.id}/representatives/${third.userId}`)
+    ).json();
+    expect(cabinet[0].representatives.map((p: { id: string }) => p.id)).toEqual([third.userId]);
+    expect(await access(third)).toBe('representative');
+    await ctx.deliver();
+    expect(texts(third).some((x) => x.includes('разрешил вам ставить'))).toBe(true);
+    const created = await createEvent(third, venue.id);
+    expect(created.statusCode).toBe(201);
+    const eventId = created.json().id as string;
+    cabinet = (await owner.call('GET', '/me/venues/owned')).json();
+    expect(cabinet[0].events.map((e: { id: string }) => e.id)).toContain(eventId);
+
+    // Владелец сам добавляет организатора из поиска.
+    const found = (
+      await owner.call('GET', `/me/venues/candidates?q=${encodeURIComponent(`Другой ${base}`)}`)
+    ).json() as Array<{ id: string }>;
+    expect(found.map((p) => p.id)).toEqual([other.userId]);
+    await owner.call('PUT', `/venues/${venue.id}/representatives/${other.userId}`);
+    expect(await access(other)).toBe('representative');
+
+    // Убрал представителя: старое событие правится, новое не ставится.
+    await owner.call('DELETE', `/venues/${venue.id}/representatives/${third.userId}`);
+    expect((await third.call('PATCH', `/events/${eventId}`, { title: 'Опен 2' })).statusCode).toBe(
+      200,
+    );
+    expect((await createEvent(third, venue.id)).statusCode).toBe(400);
+
+    await ctx.deliver();
+    expect(texts(owner).some((x) => x.includes(`владелец площадки «Своя ${base}»`))).toBe(true);
+    expect(texts(third).some((x) => x.includes('убрал вас из представителей'))).toBe(true);
+
+    // Админ снимает владельца — площадка закрыта, пока не назначат нового.
+    expect((await admin.call('DELETE', `/admin/venues/${venue.id}/owner`)).statusCode).toBe(204);
+    expect(await access(third)).toBe('closed');
+    expect((await createEvent(third, venue.id)).statusCode).toBe(400);
+    expect((await third.call('POST', `/venues/${venue.id}/access-request`)).statusCode).toBe(409);
+    expect((await owner.call('GET', '/me')).json().ownedVenues).toBe(0);
   });
 
   it('главный назначает админов, обычный админ — нет', async () => {

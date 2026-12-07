@@ -5,12 +5,14 @@ import { ru, type AdminPerson, type PendingVenue } from '@standup/shared';
 import { api } from '../api';
 import { useMe } from '../auth';
 import { haptic, openTelegramProfile, withConfirm } from '../telegram';
-import { BackButton, ErrorText, Screen, TextField } from '../ui';
+import { BackButton, CitySelect, ErrorText, Screen, TextField } from '../ui';
 import { ContactLink, VenueCard } from '../venue-card';
+import { Select } from '../select';
+import { OwnerAssign } from './Venues';
 
 const t = ru.app;
 const a = t.admin;
-type Tab = 'venues' | 'admins';
+type Tab = 'venues' | 'owners' | 'admins';
 
 /** Админка: проверка новых площадок и список админов. */
 export function AdminScreen() {
@@ -20,7 +22,7 @@ export function AdminScreen() {
   return (
     <Screen title={a.title} back={<BackButton fallback="/more" />}>
       <div className="tabs">
-        {(['venues', 'admins'] as const).map((key) => (
+        {(['venues', 'owners', 'admins'] as const).map((key) => (
           <button
             key={key}
             className={tab === key ? 'tab active' : 'tab'}
@@ -30,7 +32,7 @@ export function AdminScreen() {
           </button>
         ))}
       </div>
-      {tab === 'venues' ? <VenueQueue /> : <Admins />}
+      {tab === 'venues' ? <VenueQueue /> : tab === 'owners' ? <VenueOwners /> : <Admins />}
     </Screen>
   );
 }
@@ -48,6 +50,93 @@ function PersonHandle({ p }: { p: AdminPerson }) {
     <button type="button" className="link-button" onClick={() => openTelegramProfile(username)}>
       @{username}
     </button>
+  );
+}
+
+/**
+ * Владельцы площадок: кто сейчас владеет и назначение нового. Владелец сам решает, кто из
+ * организаторов ставит события на его площадке.
+ */
+function VenueOwners() {
+  const { me } = useMe();
+  const queryClient = useQueryClient();
+  const owners = useQuery({ queryKey: ['admin', 'venueOwners'], queryFn: api.venueOwners });
+  const [cityId, setCityId] = useState<number | null>(
+    me.organizerProfile?.cityId ?? me.comedianProfile?.cityId ?? null,
+  );
+  const [venueId, setVenueId] = useState('');
+  const venues = useQuery({
+    queryKey: ['venues', cityId],
+    queryFn: () => api.venues(cityId!),
+    enabled: cityId !== null,
+  });
+  const venue = venues.data?.find((v) => v.id === venueId);
+  const remove = useMutation({
+    mutationFn: (id: string) => api.removeVenueOwner(id),
+    onSuccess: () => {
+      haptic('success');
+      void queryClient.invalidateQueries({ queryKey: ['admin', 'venueOwners'] });
+      void queryClient.invalidateQueries({ queryKey: ['venues'] });
+    },
+  });
+  const v = t.venues;
+  return (
+    <>
+      <p className="hint">{a.ownersHint}</p>
+      <section className="card">
+        <h2>{a.owners}</h2>
+        {owners.data?.length === 0 && <p className="hint">{a.ownersEmpty}</p>}
+        {owners.data?.map((item) => (
+          <div key={item.venueId} className="row host-row">
+            <span className="grow stack-tight">
+              <strong>{item.venueName}</strong>
+              <span className="hint">
+                {item.cityName} · <PersonHandle p={item.owner} />
+              </span>
+            </span>
+            <button
+              className="secondary"
+              disabled={remove.isPending}
+              onClick={() =>
+                withConfirm(
+                  v.ownerRemoveConfirm(handle(item.owner), item.venueName),
+                  () => remove.mutate(item.venueId),
+                  { title: v.ownerRemove, ok: a.revoke },
+                )
+              }
+            >
+              {a.revoke}
+            </button>
+          </div>
+        ))}
+        <ErrorText error={owners.error ?? remove.error} />
+      </section>
+
+      <section className="card">
+        <h2>{a.ownerAssignTitle}</h2>
+        <CitySelect
+          value={cityId}
+          onChange={(id) => {
+            setCityId(id);
+            setVenueId('');
+          }}
+        />
+        <label>
+          {a.ownerVenue}
+          <Select value={venueId} onChange={setVenueId}>
+            <option value="" disabled>
+              {a.ownerVenuePlaceholder}
+            </option>
+            {venues.data?.map((x) => (
+              <option key={x.id} value={x.id}>
+                {x.name} — {x.address}
+              </option>
+            ))}
+          </Select>
+        </label>
+        {venue && cityId !== null && <OwnerAssign venue={venue} cityId={cityId} />}
+      </section>
+    </>
   );
 }
 

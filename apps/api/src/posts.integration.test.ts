@@ -3,6 +3,7 @@ import { inArray, schema, upsertTelegramChat } from '@standup/db';
 import {
   TEST_DATABASE_URL,
   login,
+  approveVenue,
   setupTestApp,
   telegramIdBase,
   type TestClient,
@@ -38,6 +39,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Посты в чаты (Postgres)', () => {
         cityId: moscow,
       })
     ).json().id;
+    await approveVenue(ctx.db, venueId);
     await comic.call('PUT', '/me/roles', { roles: ['comedian'] });
     await comic.call('PUT', '/me/comedian-profile', {
       stageName: `Комик ${base}`,

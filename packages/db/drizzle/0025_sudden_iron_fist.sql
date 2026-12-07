@@ -1,0 +1,1 @@
+ALTER TABLE "venues" ADD COLUMN "owner_only" boolean DEFAULT false NOT NULL;

@@ -3,6 +3,7 @@ import { and, eq, inArray, schema } from '@standup/db';
 import {
   TEST_DATABASE_URL,
   login,
+  approveVenue,
   setupTestApp,
   telegramIdBase,
   type TestClient,
@@ -46,6 +47,7 @@ describe.skipIf(!TEST_DATABASE_URL)('API состав (Postgres)', () => {
         cityId: moscow,
       })
     ).json().id;
+    await approveVenue(ctx.db, venueId);
 
     host = await login(ctx.app, base + 1, 'Ведущий');
     await host.call('PUT', '/me/roles', { roles: ['host'] });

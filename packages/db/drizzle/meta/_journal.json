@@ -169,6 +169,20 @@
       "when": 1796630424569,
       "tag": "0023_shocking_banshee",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796632515544,
+      "tag": "0024_broad_jocasta",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796634678054,
+      "tag": "0025_sudden_iron_fist",
+      "breakpoints": true
     }
   ]
 }

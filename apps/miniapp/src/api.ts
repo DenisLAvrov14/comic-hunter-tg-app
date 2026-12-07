@@ -35,7 +35,11 @@ import type {
   Me,
   MyParticipation,
   OrganizerCandidate,
+  OwnedVenue,
   PendingVenue,
+  RepresentativeCandidate,
+  VenueAccessResult,
+  VenueOwnerItem,
   VenueReviewResult,
   ParticipationActionRequest,
   PublishPostsResponse,
@@ -152,6 +156,21 @@ export const api = {
   grantAdmin: (id: string) => request<void>('PUT', `/admin/admins/${id}`),
   assignVenueOwner: (venueId: string, userId: string) =>
     request<Venue>('PUT', `/admin/venues/${venueId}/owner`, { userId }),
+  removeVenueOwner: (venueId: string) => request<void>('DELETE', `/admin/venues/${venueId}/owner`),
+  venueOwners: () => request<VenueOwnerItem[]>('GET', '/admin/venue-owners'),
+
+  // Кабинет владельца площадки и запрос доступа организатором.
+  ownedVenues: () => request<OwnedVenue[]>('GET', '/me/venues/owned'),
+  venueCandidates: (q: string) =>
+    request<RepresentativeCandidate[]>('GET', `/me/venues/candidates?q=${encodeURIComponent(q)}`),
+  addRepresentative: (venueId: string, userId: string) =>
+    request<OwnedVenue[]>('PUT', `/venues/${venueId}/representatives/${userId}`),
+  removeRepresentative: (venueId: string, userId: string) =>
+    request<OwnedVenue[]>('DELETE', `/venues/${venueId}/representatives/${userId}`),
+  requestVenueAccess: (venueId: string) =>
+    request<VenueAccessResult>('POST', `/venues/${venueId}/access-request`),
+  cancelVenueAccess: (venueId: string) =>
+    request<VenueAccessResult>('DELETE', `/venues/${venueId}/access-request`),
   revokeAdmin: (id: string) => request<void>('DELETE', `/admin/admins/${id}`),
   grantManage: (id: string) => request<void>('PUT', `/admin/admins/${id}/manage`),
   revokeManage: (id: string) => request<void>('DELETE', `/admin/admins/${id}/manage`),

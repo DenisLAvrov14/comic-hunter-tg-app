@@ -5,28 +5,96 @@ export type VenueStatus = (typeof venueStatuses)[number];
 
 export interface VenueAccess {
   status: VenueStatus;
-  /** Кто добавил; null — автор удалил аккаунт. */
+  /** Кто добавил; null — площадка из каталога или автор удалил аккаунт. */
   createdBy: string | null;
+  /** Владелец; null — у площадки нет владельца. */
+  ownerId: string | null;
+  /**
+   * Площадка только для владельца и его представителей. Ставится, когда у площадки появляется
+   * владелец, и не снимается: без владельца (снят, удалил аккаунт) новые события на ней не
+   * ставит никто, пока админ не назначит нового. false — старые площадки каталога, открытые всем.
+   */
+  ownerOnly: boolean;
 }
+
+/** Представитель площадки: попросил доступ (pending) или владелец разрешил (approved). */
+export type RepresentativeStatus = 'pending' | 'approved';
 
 const isAuthor = (userId: string, v: VenueAccess) => v.createdBy !== null && v.createdBy === userId;
 
 /**
  * Видна ли площадка в списках. Проверенная — всем; на проверке и отклонённая — только
- * автору (у отклонённой он видит причину).
+ * автору (у отклонённой он видит причину) и владельцу.
  */
 export function canSeeVenue(userId: string, v: VenueAccess): boolean {
-  return v.status === 'approved' || isAuthor(userId, v);
+  return v.status === 'approved' || isAuthor(userId, v) || v.ownerId === userId;
 }
 
 /**
- * Можно ли поставить площадку в событие. Проверенную — всем, на проверке — только автору.
- * Отклонённую — никому, кроме события, где она уже стоит (`current`): старые события
- * не ломаются.
+ * Кто правит карточку площадки (фото, лого, места, сайт): владелец; у площадки без владельца,
+ * открытой всем, — автор.
  */
-export function canUseVenue(userId: string, v: VenueAccess, current = false): boolean {
-  if (current) return true;
-  return v.status === 'approved' || (v.status === 'pending' && isAuthor(userId, v));
+export function canEditVenue(userId: string, v: VenueAccess): boolean {
+  if (v.ownerId !== null) return v.ownerId === userId;
+  return !v.ownerOnly && isAuthor(userId, v);
+}
+
+/**
+ * Может ли пользователь ставить события на площадку:
+ * open — площадка открыта всем (каталог без владельца); owner — сам владелец;
+ * representative — владелец разрешил; pending — попросил доступ и ждёт; none — доступа нет;
+ * closed — у площадки был владелец, его сняли: событий нет, пока админ не назначит нового.
+ */
+export type VenueEventAccess = 'open' | 'owner' | 'representative' | 'pending' | 'none' | 'closed';
+
+export function venueEventAccess(
+  userId: string,
+  v: Pick<VenueAccess, 'ownerId' | 'ownerOnly'>,
+  representative: RepresentativeStatus | null,
+): VenueEventAccess {
+  if (v.ownerId === null) return v.ownerOnly ? 'closed' : 'open';
+  if (v.ownerId === userId) return 'owner';
+  if (representative === 'approved') return 'representative';
+  return representative === 'pending' ? 'pending' : 'none';
+}
+
+const canPlaceEvents = (a: VenueEventAccess) =>
+  a === 'open' || a === 'owner' || a === 'representative';
+
+/**
+ * Можно ли поставить площадку в новое событие. Только проверенную: открытую — всем, с
+ * владельцем — владельцу и его представителям. На проверке и отклонённую — никому: событий
+ * на площадке, которую ещё не одобрил админ, не бывает. Событие, где площадка уже стоит
+ * (`current`), не ломается: его можно править как раньше.
+ */
+export function canUseVenue(
+  userId: string,
+  v: VenueAccess,
+  opts: { current?: boolean; representative?: RepresentativeStatus | null } = {},
+): boolean {
+  if (opts.current) return true;
+  return (
+    v.status === 'approved' &&
+    canPlaceEvents(venueEventAccess(userId, v, opts.representative ?? null))
+  );
+}
+
+/** no_owner — площадка открыта всем; owner_missing — закрыта, но владельца пока нет. */
+export type AccessRequestError =
+  'no_owner' | 'owner_missing' | 'is_owner' | 'not_organizer' | 'already';
+
+/** Может ли организатор попросить доступ к площадке. */
+export function accessRequestError(
+  userId: string,
+  v: Pick<VenueAccess, 'ownerId' | 'ownerOnly'>,
+  representative: RepresentativeStatus | null,
+  isOrganizer: boolean,
+): AccessRequestError | null {
+  if (v.ownerId === null) return v.ownerOnly ? 'owner_missing' : 'no_owner';
+  if (v.ownerId === userId) return 'is_owner';
+  if (!isOrganizer) return 'not_organizer';
+  if (representative !== null) return 'already';
+  return null;
 }
 
 export type VenueReviewAction = 'approve' | 'reject';

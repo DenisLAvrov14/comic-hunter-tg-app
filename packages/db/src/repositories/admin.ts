@@ -7,6 +7,7 @@ import {
   events,
   organizerProfiles,
   users,
+  venueRepresentatives,
   venues,
   type User,
   type Venue,
@@ -25,7 +26,7 @@ export interface PersonRow {
   contact: string | null;
 }
 
-const person = {
+export const person = {
   id: users.id,
   telegramId: users.telegramId,
   isAdmin: users.isAdmin,
@@ -39,7 +40,7 @@ const person = {
   comedianContact: comedianProfiles.contact,
 };
 
-type RawPerson = {
+export type RawPerson = {
   [K in keyof typeof person]: K extends 'id' | 'firstName'
     ? string
     : K extends 'telegramId'
@@ -49,7 +50,7 @@ type RawPerson = {
         : string | null;
 };
 
-function toPerson(r: RawPerson): PersonRow {
+export function toPerson(r: RawPerson): PersonRow {
   return {
     id: r.id,
     telegramId: r.telegramId,
@@ -125,7 +126,7 @@ export async function deletePendingVenue(db: DbOrTx, id: string): Promise<Venue 
   return row;
 }
 
-function peopleQuery(db: DbOrTx) {
+export function peopleQuery(db: DbOrTx) {
   return db
     .select(person)
     .from(users)
@@ -181,10 +182,23 @@ export async function setAdminRights(
 }
 
 /** Владелец площадки: может менять её данные, лого и фото. */
-export async function setVenueOwner(db: DbOrTx, venueId: string, userId: string): Promise<Venue> {
+/**
+ * Назначает (или снимает — null) владельца площадки. Новый владелец набирает своих
+ * представителей: прежние снимаются.
+ */
+export async function setVenueOwner(
+  db: DbOrTx,
+  venueId: string,
+  userId: string | null,
+): Promise<Venue> {
+  const [before] = await db.select().from(venues).where(eq(venues.id, venueId));
+  if (before && before.ownerId !== userId) {
+    await db.delete(venueRepresentatives).where(eq(venueRepresentatives.venueId, venueId));
+  }
   const [row] = await db
     .update(venues)
-    .set({ createdBy: userId })
+    // Сняли владельца — площадка остаётся закрытой до назначения нового.
+    .set(userId ? { ownerId: userId, ownerOnly: true } : { ownerId: null })
     .where(eq(venues.id, venueId))
     .returning();
   return row!;

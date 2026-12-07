@@ -36,6 +36,11 @@ export const notificationKinds = [
   'invitation_accepted',
   'invitation_declined',
   'host_answered',
+  'venue_owner_granted',
+  'venue_access_requested',
+  'venue_access_granted',
+  'venue_access_declined',
+  'venue_access_revoked',
 ] as const;
 export type NotificationKind = (typeof notificationKinds)[number];
 

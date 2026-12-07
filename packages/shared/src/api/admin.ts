@@ -42,6 +42,16 @@ export const AdminUsersQuery = z.object({
 
 export const AdminUserParams = z.object({ id: z.string().uuid() });
 
+/** Площадка с владельцем — список в админке. */
+export const VenueOwnerItem = z.object({
+  venueId: z.string().uuid(),
+  venueName: z.string(),
+  cityId: z.number().int(),
+  cityName: z.string(),
+  owner: AdminPerson,
+});
+export type VenueOwnerItem = z.infer<typeof VenueOwnerItem>;
+
 /** Назначить владельца площадки (например, реального владельца площадки из каталога). */
 export const AssignVenueOwnerRequest = z.object({ userId: z.string().uuid() });
 export type AssignVenueOwnerRequest = z.infer<typeof AssignVenueOwnerRequest>;

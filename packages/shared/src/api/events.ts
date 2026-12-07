@@ -356,6 +356,8 @@ export const Badges = z.object({
   hosting: z.number().int(),
   /** Админ: площадки на проверке. */
   admin: z.number().int(),
+  /** Владелец площадок: запросы доступа от организаторов. */
+  venueRequests: z.number().int(),
 });
 export type Badges = z.infer<typeof Badges>;
 

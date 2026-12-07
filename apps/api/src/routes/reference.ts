@@ -11,8 +11,10 @@ import {
   listAdminIds,
   listVenuePhotos,
   findVenue,
+  findUserById,
   getUserRoles,
   listCities,
+  listUserRepresentations,
   listVenuesByCity,
   listUpcomingVenueEvents,
   updateVenueInfo,
@@ -21,7 +23,14 @@ import {
   type Venue as VenueRow,
   type VenuePhoto,
 } from '@standup/db';
-import { groupAfisha, normalizeHalls, normalizeWebsite, type VenueHall } from '@standup/domain';
+import {
+  canEditVenue,
+  groupAfisha,
+  normalizeHalls,
+  normalizeWebsite,
+  venueEventAccess,
+  type VenueHall,
+} from '@standup/domain';
 import {
   PHOTO_LIMIT,
   VenueInput,
@@ -55,7 +64,7 @@ export function toVenue(
       url: storage.publicUrl(p.s3Key),
       previewUrl: storage.publicUrl(p.previewS3Key),
     })),
-    canEdit: v.createdBy === userId,
+    canEdit: canEditVenue(userId, v),
     capacity: v.capacity,
     halls: v.halls ?? [],
     kind: v.kind,
@@ -136,23 +145,32 @@ export const referenceRoutes: FastifyPluginAsync<{ db: Db; storage: FileStorage 
     const rows = await listVenuesByCity(db, city, req.user.sub);
     // Афиша — только у проверенных: на остальных публичных событий нет.
     const approved = rows.filter((r) => r.venue.status === 'approved').map((r) => r.venue.id);
-    const [events, photos] = await Promise.all([
+    const [events, photos, reps, viewer] = await Promise.all([
       listUpcomingVenueEvents(db, approved, new Date()),
       venuePhotosById(
         db,
         rows.map((r) => r.venue.id),
       ),
+      listUserRepresentations(db, req.user.sub),
+      findUserById(db, req.user.sub),
     ]);
+    // Владельца в карточке видит только админ.
+    const showOwner = viewer?.isAdmin ?? false;
     const afisha = groupAfisha(events);
     return rows.map(({ venue, owner }) => {
       const a = afisha.get(venue.id);
       return {
         ...toVenue(storage, venue, req.user.sub, photos.get(venue.id)),
-        owner: owner && {
-          name: owner.displayName ?? [owner.firstName, owner.lastName].filter(Boolean).join(' '),
-          telegramUsername: owner.telegramUsername,
-          contact: owner.contact,
-        },
+        owner:
+          showOwner && owner
+            ? {
+                name:
+                  owner.displayName ?? [owner.firstName, owner.lastName].filter(Boolean).join(' '),
+                telegramUsername: owner.telegramUsername,
+                contact: owner.contact,
+              }
+            : null,
+        access: venueEventAccess(req.user.sub, venue, reps.get(venue.id) ?? null),
         afisha: {
           total: a?.total ?? 0,
           items: (a?.items ?? []).map((e) => ({
@@ -209,7 +227,7 @@ export const referenceRoutes: FastifyPluginAsync<{ db: Db; storage: FileStorage 
   async function editableVenue(id: string, userId: string): Promise<VenueRow> {
     const venue = await findVenue(db, id);
     if (!venue) throw new ApiError('NOT_FOUND');
-    if (venue.createdBy !== userId) throw new ApiError('FORBIDDEN');
+    if (!canEditVenue(userId, venue)) throw new ApiError('FORBIDDEN');
     return venue;
   }
 

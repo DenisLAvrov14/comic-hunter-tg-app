@@ -11,6 +11,8 @@ import {
   type EventDetails,
   type EventFormat,
   type EventInput,
+  type VenueEventAccess,
+  type VenueListItem,
 } from '@standup/shared';
 import { api } from '../api';
 import { useMe } from '../auth';
@@ -158,6 +160,67 @@ function toInput(d: EventDraft): Omit<EventInput, 'status'> {
   };
 }
 
+/**
+ * Можно ли ставить событие на площадку: только проверенную и с доступом. В своём событии
+ * уже стоящая площадка остаётся.
+ */
+function canPlaceEvents(venue: VenueListItem, current: boolean) {
+  const access: VenueEventAccess = venue.access;
+  return (
+    current ||
+    (venue.status === 'approved' &&
+      (access === 'open' || access === 'owner' || access === 'representative'))
+  );
+}
+
+/** Почему на площадку нельзя поставить событие: на проверке, закрыта или нужен доступ. */
+function VenueAccessNotice({ venue, cityId }: { venue: VenueListItem; cityId: number }) {
+  if (venue.status !== 'approved') {
+    return (
+      <p className="error notice-access">
+        {venue.status === 'pending' ? t.venues.pendingHint : t.ownedVenues.closed}
+      </p>
+    );
+  }
+  if (venue.access === 'closed') {
+    return <p className="error notice-access">{t.ownedVenues.closed}</p>;
+  }
+  return <RequestVenueAccess venue={venue} cityId={cityId} />;
+}
+
+/** Площадка с владельцем, доступа нет: объяснить и дать запросить. */
+function RequestVenueAccess({ venue, cityId }: { venue: VenueListItem; cityId: number }) {
+  const queryClient = useQueryClient();
+  const o = t.ownedVenues;
+  const change = useMutation({
+    mutationFn: () =>
+      venue.access === 'pending'
+        ? api.cancelVenueAccess(venue.id)
+        : api.requestVenueAccess(venue.id),
+    onSuccess: ({ access }) => {
+      haptic('success');
+      queryClient.setQueryData<VenueListItem[]>(['venues', cityId], (list) =>
+        list?.map((v) => (v.id === venue.id ? { ...v, access } : v)),
+      );
+    },
+    onError: () => haptic('error'),
+  });
+  const pending = venue.access === 'pending';
+  return (
+    <div className="stack notice-access">
+      <p className={pending ? 'hint' : 'error'}>{pending ? o.accessPending : o.accessNone}</p>
+      <button
+        className={pending ? 'secondary' : undefined}
+        disabled={change.isPending}
+        onClick={() => change.mutate()}
+      >
+        {pending ? o.cancelRequest : o.requestAccess}
+      </button>
+      <ErrorText error={change.error} />
+    </div>
+  );
+}
+
 /** /events/new и /events/:id/edit */
 export function EventFormScreen() {
   const { id } = useParams();
@@ -213,7 +276,8 @@ function EventForm({ event }: { event?: EventDetails }) {
     [f.title, d.title.trim() !== ''],
     [f.languages, d.languages.length > 0],
     [t.fields.city, cityId !== null],
-    [f.venue, d.venueId !== ''],
+    // Площадка с владельцем без доступа — сохранить нельзя, объяснение под выбором площадки.
+    [f.venue, d.venueId !== '' && (!venue || canPlaceEvents(venue, venue.id === event?.venue.id))],
     [f.date, d.date !== ''],
     [f.startTime, d.startTime !== ''],
     [f.slots, Number(d.slotsCount) > 0],
@@ -254,11 +318,16 @@ function EventForm({ event }: { event?: EventDetails }) {
               <option
                 key={v.id}
                 value={v.id}
-                disabled={v.status === 'rejected' && v.id !== event?.venue.id}
+                disabled={
+                  (v.status !== 'approved' || v.access === 'closed') && v.id !== event?.venue.id
+                }
               >
                 {v.name} — {v.address}
                 {v.status !== 'approved' &&
                   ` · ${v.status === 'rejected' ? t.venues.rejected : t.venues.pending}`}
+                {(v.access === 'none' || v.access === 'pending') &&
+                  v.id !== event?.venue.id &&
+                  ` · ${t.venues.ownedTag}`}
               </option>
             ))}
           </Select>
@@ -268,6 +337,9 @@ function EventForm({ event }: { event?: EventDetails }) {
             </span>
           )}
         </label>
+        {venue && cityId !== null && !canPlaceEvents(venue, venue.id === event?.venue.id) && (
+          <VenueAccessNotice venue={venue} cityId={cityId} />
+        )}
         <label>
           {t.eventForm.format}
           <Select value={d.format} onChange={(v) => set('format', v as EventFormat)}>

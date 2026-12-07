@@ -1,4 +1,5 @@
 import {
+  countOwnedVenues,
   findComedianProfile,
   findOrganizerProfile,
   findUserById,
@@ -47,11 +48,12 @@ export async function loadMe(db: Db, storage: FileStorage, userOrId: User | stri
   const user = typeof userOrId === 'string' ? await findUserById(db, userOrId) : userOrId;
   if (!user) throw new ApiError('UNAUTHORIZED');
 
-  const [roles, comedian, organizer, photos] = await Promise.all([
+  const [roles, comedian, organizer, photos, ownedVenues] = await Promise.all([
     getUserRoles(db, user.id),
     findComedianProfile(db, user.id),
     findOrganizerProfile(db, user.id),
     listPhotos(db, user.id),
+    countOwnedVenues(db, user.id),
   ]);
 
   return {
@@ -96,5 +98,6 @@ export async function loadMe(db: Db, storage: FileStorage, userOrId: User | stri
       }) === 'done',
     isAdmin: user.isAdmin,
     canManageAdmins: user.isAdmin && user.canManageAdmins,
+    ownedVenues,
   };
 }

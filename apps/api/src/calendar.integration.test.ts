@@ -5,6 +5,7 @@ import { localToUtc } from '@standup/domain';
 import {
   TEST_DATABASE_URL,
   login,
+  approveVenue,
   setupTestApp,
   telegramIdBase,
   type TestClient,
@@ -37,6 +38,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Календарь и автопринят�
         cityId: moscow,
       })
     ).json().id as string;
+    await approveVenue(ctx.db, venue);
     venues.push(venue);
     return { ...u, venue };
   }

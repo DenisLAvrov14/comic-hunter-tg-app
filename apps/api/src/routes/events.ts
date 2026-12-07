@@ -27,7 +27,9 @@ import {
   type Db,
   type Event,
   type Venue,
+  countPendingAccessRequests,
   countPendingVenues,
+  findRepresentative,
 } from '@standup/db';
 import {
   can,
@@ -60,6 +62,7 @@ import {
   type Lineup,
   type MyParticipation,
   COMEDIAN_SEARCH_LIMIT,
+  ru,
 } from '@standup/shared';
 import {
   enqueueNow,
@@ -110,12 +113,22 @@ export const eventRoutes: FastifyPluginAsync<{
   }
 
   /**
-   * Площадка для события: проверенная или своя на проверке. Площадка, которая уже стоит
-   * в событии (`currentId`), остаётся при любом статусе.
+   * Площадка для события: только проверенная и с доступом (владелец, его представители или
+   * открытая площадка без владельца). Площадка, которая уже стоит в событии (`currentId`),
+   * остаётся при любом статусе.
    */
   async function requireUsableVenue(userId: string, venueId: string, currentId?: string) {
     const venue = await requireVenue(venueId);
-    if (!canUseVenue(userId, venue, venueId === currentId)) {
+    const representative = venue.ownerId ? await findRepresentative(db, venueId, userId) : null;
+    if (!canUseVenue(userId, venue, { current: venueId === currentId, representative })) {
+      if (venue.status === 'approved') {
+        const message =
+          venue.ownerId === null ? ru.app.ownedVenues.closed : ru.app.ownedVenues.ownerOnly;
+        throw new ApiError('VALIDATION', message, { field: 'venueId' });
+      }
+      if (venue.status === 'pending' && canSeeVenue(userId, venue)) {
+        throw new ApiError('VALIDATION', ru.app.venues.pendingHint, { field: 'venueId' });
+      }
       if (canSeeVenue(userId, venue)) {
         throw new ApiError('VALIDATION', 'Площадка отклонена администратором', {
           field: 'venueId',
@@ -225,7 +238,11 @@ export const eventRoutes: FastifyPluginAsync<{
       countBadges(db, req.user.sub, new Date()),
       findUserById(db, req.user.sub),
     ]);
-    return { ...counts, admin: user?.isAdmin ? await countPendingVenues(db) : 0 };
+    return {
+      ...counts,
+      admin: user?.isAdmin ? await countPendingVenues(db) : 0,
+      venueRequests: await countPendingAccessRequests(db, req.user.sub),
+    };
   });
 
   app.post('/events', async (req, reply): Promise<EventDetails> => {

@@ -25,8 +25,11 @@ const ICONS = {
   map: 'M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14',
 } as const;
 
-/** Какой счётчик из /me/badges показывать на вкладке. */
-type BadgeKey = keyof Badges;
+/** Какой счётчик из /me/badges показывать на вкладке; more — сумма для «Ещё». */
+type BadgeKey = keyof Badges | 'more';
+
+const badgeCount = (b: Badges | undefined, key: BadgeKey) =>
+  !b ? 0 : key === 'more' ? b.admin + b.venueRequests : b[key];
 
 interface Tab {
   path: string;
@@ -54,7 +57,7 @@ const TABS: Record<UserRole, Tab[]> = {
 
 /** Счётчик роли в переключателе: что ждёт ответа на её вкладках. */
 const roleBadge = (role: UserRole, b: Badges | undefined) =>
-  b ? TABS[role].reduce((n, tab) => n + (tab.badge ? b[tab.badge] : 0), 0) : 0;
+  TABS[role].reduce((n, tab) => n + (tab.badge ? badgeCount(b, tab.badge) : 0), 0);
 
 /** Счётчики «как непрочитанные»: опрос раз в 30 секунд и при возврате в приложение. */
 export function useBadges() {
@@ -70,8 +73,8 @@ function Count({ n, className }: { n: number; className: string }) {
   if (n <= 0) return null;
   return <span className={className}>{n > 99 ? '99+' : n}</span>;
 }
-// На «Ещё» — счётчик площадок на проверке (у админов; у остальных он 0).
-const MORE_TAB: Tab = { path: '/more', label: t.tabs.more, icon: 'more', badge: 'admin' };
+// На «Ещё» — площадки на проверке (админам) и запросы доступа к своим площадкам (владельцам).
+const MORE_TAB: Tab = { path: '/more', label: t.tabs.more, icon: 'more', badge: 'more' };
 
 const tabsOf = (role: UserRole | null): Tab[] => [...(role ? TABS[role] : []), MORE_TAB];
 
@@ -173,7 +176,7 @@ function TabBar({ tabs }: { tabs: Tab[] }) {
           >
             <Icon name={tab.icon} />
             <span className="tabbar-label">{tab.label}</span>
-            {tab.badge && <Count n={badges.data?.[tab.badge] ?? 0} className="tabbar-badge" />}
+            {tab.badge && <Count n={badgeCount(badges.data, tab.badge)} className="tabbar-badge" />}
           </Link>
         ))}
       </div>
@@ -216,6 +219,16 @@ export function RoleHome() {
   return <Navigate to={tabsOf(active)[0]!.path} replace />;
 }
 
+function OwnedVenuesLink() {
+  const badges = useBadges();
+  return (
+    <Link to="/my-venues">
+      <span className="grow">{t.menu.ownedVenues}</span>
+      <Count n={badges.data?.venueRequests ?? 0} className="menu-badge" />
+    </Link>
+  );
+}
+
 function AdminLink() {
   const badges = useBadges();
   return (
@@ -255,6 +268,7 @@ export function MoreScreen() {
         {me.roles.includes('comedian') && <Link to="/profile">{t.menu.profile}</Link>}
         {me.roles.includes('comedian') && <Link to="/calendars">{t.menu.calendars}</Link>}
         {me.roles.includes('organizer') && <Link to="/organizer">{t.menu.organizerProfile}</Link>}
+        {me.ownedVenues > 0 && <OwnedVenuesLink />}
         {active !== 'organizer' && <Link to="/venues">{t.menu.venues}</Link>}
         <Link to="/settings">{t.menu.notifications}</Link>
         <Link to="/roles">{t.menu.roles}</Link>

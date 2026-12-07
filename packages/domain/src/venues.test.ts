@@ -6,8 +6,11 @@ import {
   adminChangeError,
   adminGrantNotice,
   applyAdminChange,
+  accessRequestError,
+  canEditVenue,
   canSeeVenue,
   canUseVenue,
+  venueEventAccess,
   groupAfisha,
   parseAdminTelegramIds,
   reviewVenue,
@@ -16,41 +19,103 @@ import {
 const author = 'author';
 const other = 'other';
 
+const free = (status: 'pending' | 'approved' | 'rejected', createdBy: string | null) => ({
+  status,
+  createdBy,
+  ownerId: null,
+  ownerOnly: false,
+});
+const owned = { status: 'approved' as const, createdBy: null, ownerId: 'owner', ownerOnly: true };
+/** Владельца сняли или он удалил аккаунт — площадка остаётся закрытой. */
+const orphan = { ...owned, ownerId: null };
+
 describe('canSeeVenue', () => {
   it('проверенную видят все', () => {
-    expect(canSeeVenue(other, { status: 'approved', createdBy: author })).toBe(true);
-    expect(canSeeVenue(other, { status: 'approved', createdBy: null })).toBe(true);
+    expect(canSeeVenue(other, free('approved', author))).toBe(true);
+    expect(canSeeVenue(other, free('approved', null))).toBe(true);
   });
 
   it('на проверке и отклонённую видит только автор', () => {
     for (const status of ['pending', 'rejected'] as const) {
-      expect(canSeeVenue(author, { status, createdBy: author })).toBe(true);
-      expect(canSeeVenue(other, { status, createdBy: author })).toBe(false);
+      expect(canSeeVenue(author, free(status, author))).toBe(true);
+      expect(canSeeVenue(other, free(status, author))).toBe(false);
     }
   });
 
-  it('без автора непроверенную не видит никто', () => {
-    expect(canSeeVenue(other, { status: 'pending', createdBy: null })).toBe(false);
+  it('без автора непроверенную не видит никто, кроме владельца', () => {
+    expect(canSeeVenue(other, free('pending', null))).toBe(false);
+    expect(canSeeVenue('owner', { ...owned, status: 'pending' })).toBe(true);
   });
 });
 
 describe('canUseVenue', () => {
-  it('проверенную может выбрать любой', () => {
-    expect(canUseVenue(other, { status: 'approved', createdBy: author })).toBe(true);
+  it('проверенную без владельца может выбрать любой', () => {
+    expect(canUseVenue(other, free('approved', author))).toBe(true);
   });
 
-  it('на проверке — только автор', () => {
-    expect(canUseVenue(author, { status: 'pending', createdBy: author })).toBe(true);
-    expect(canUseVenue(other, { status: 'pending', createdBy: author })).toBe(false);
+  it('на проверке — никому, даже автору: событий на непроверенной площадке нет', () => {
+    expect(canUseVenue(author, free('pending', author))).toBe(false);
+    expect(canUseVenue(other, free('pending', author))).toBe(false);
+  });
+
+  it('площадку без владельца, которая уже была с владельцем, не выбрать никому', () => {
+    expect(canUseVenue(other, orphan)).toBe(false);
+    expect(canUseVenue(other, orphan, { representative: 'approved' })).toBe(false);
   });
 
   it('отклонённую нельзя выбрать даже автору', () => {
-    expect(canUseVenue(author, { status: 'rejected', createdBy: author })).toBe(false);
+    expect(canUseVenue(author, free('rejected', author))).toBe(false);
   });
 
   it('площадка, которая уже стоит в событии, остаётся при любом статусе', () => {
-    expect(canUseVenue(author, { status: 'rejected', createdBy: author }, true)).toBe(true);
-    expect(canUseVenue(other, { status: 'pending', createdBy: author }, true)).toBe(true);
+    expect(canUseVenue(author, free('rejected', author), { current: true })).toBe(true);
+    expect(canUseVenue(other, free('pending', author), { current: true })).toBe(true);
+    expect(canUseVenue(other, owned, { current: true })).toBe(true);
+  });
+
+  it('площадку с владельцем — только владелец и одобренные представители', () => {
+    expect(canUseVenue('owner', owned)).toBe(true);
+    expect(canUseVenue(other, owned, { representative: 'approved' })).toBe(true);
+    expect(canUseVenue(other, owned, { representative: 'pending' })).toBe(false);
+    expect(canUseVenue(other, owned)).toBe(false);
+  });
+});
+
+describe('canEditVenue', () => {
+  it('без владельца — автор, с владельцем — только владелец', () => {
+    expect(canEditVenue(author, free('approved', author))).toBe(true);
+    expect(canEditVenue(other, free('approved', author))).toBe(false);
+    expect(canEditVenue(author, { ...owned, createdBy: author })).toBe(false);
+    expect(canEditVenue('owner', owned)).toBe(true);
+    expect(canEditVenue(author, { ...orphan, createdBy: author })).toBe(false);
+  });
+});
+
+describe('venueEventAccess', () => {
+  it.each([
+    [{ ownerId: null, ownerOnly: false }, null, 'open'],
+    [{ ownerId: null, ownerOnly: true }, 'approved', 'closed'],
+    [{ ownerId: 'owner', ownerOnly: true }, null, 'none'],
+    [{ ownerId: 'owner', ownerOnly: true }, 'pending', 'pending'],
+    [{ ownerId: 'owner', ownerOnly: true }, 'approved', 'representative'],
+  ] as const)('%o, %s → %s', (v, rep, expected) => {
+    expect(venueEventAccess(other, v, rep)).toBe(expected);
+  });
+
+  it('владелец — owner', () => {
+    expect(venueEventAccess('owner', owned, null)).toBe('owner');
+  });
+});
+
+describe('accessRequestError', () => {
+  it('просит организатор без доступа к площадке с владельцем', () => {
+    expect(accessRequestError(other, owned, null, true)).toBeNull();
+    expect(accessRequestError(other, free('approved', null), null, true)).toBe('no_owner');
+    expect(accessRequestError(other, orphan, null, true)).toBe('owner_missing');
+    expect(accessRequestError('owner', owned, null, true)).toBe('is_owner');
+    expect(accessRequestError(other, owned, null, false)).toBe('not_organizer');
+    expect(accessRequestError(other, owned, 'pending', true)).toBe('already');
+    expect(accessRequestError(other, owned, 'approved', true)).toBe('already');
   });
 });
 

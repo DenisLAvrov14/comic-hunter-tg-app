@@ -29,5 +29,6 @@ export * from './repositories/google';
 export * from './repositories/chats';
 export * from './repositories/account';
 export * from './repositories/admin';
+export * from './repositories/venueOwners';
 export { and, eq, exists, inArray, isNull, notExists, sql } from 'drizzle-orm';
 export * from './data/venue-catalog';

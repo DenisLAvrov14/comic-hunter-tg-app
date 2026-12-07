@@ -59,12 +59,17 @@ export async function listVenuesByCity(
       contact: organizerProfiles.contact,
     })
     .from(venues)
-    .leftJoin(users, eq(users.id, venues.createdBy))
-    .leftJoin(organizerProfiles, eq(organizerProfiles.userId, venues.createdBy))
+    // Контакт площадки — владелец, а без него — кто добавил.
+    .leftJoin(users, eq(users.id, sql`coalesce(${venues.ownerId}, ${venues.createdBy})`))
+    .leftJoin(organizerProfiles, eq(organizerProfiles.userId, users.id))
     .where(
       and(
         eq(venues.cityId, cityId),
-        or(eq(venues.status, 'approved'), eq(venues.createdBy, viewerId)),
+        or(
+          eq(venues.status, 'approved'),
+          eq(venues.createdBy, viewerId),
+          eq(venues.ownerId, viewerId),
+        ),
       ),
     )
     // Сначала площадки с приоритетом (CENTRAL, PUNCH в Алматы), остальные — по алфавиту.

@@ -4,6 +4,7 @@ import { localToUtc } from '@standup/domain';
 import {
   TEST_DATABASE_URL,
   login,
+  approveVenue,
   setupTestApp,
   telegramIdBase,
   type TestClient,
@@ -90,6 +91,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Уведомления (Postgres)', () => {
         cityId: moscow,
       })
     ).json().id;
+    await approveVenue(ctx.db, venueId);
   });
 
   afterAll(async () => {

@@ -4,6 +4,7 @@ import { localToUtc } from '@standup/domain';
 import {
   TEST_DATABASE_URL,
   login,
+  approveVenue,
   setupTestApp,
   telegramIdBase,
   type TestClient,
@@ -149,6 +150,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Google Календарь (Postgres, под
         cityId: moscow,
       })
     ).json().id as string;
+    await approveVenue(ctx.db, venue);
     org = { ...o, venue };
     await comedian.call('PUT', `/me/auto-accept-rules/${org.userId}`, {});
   });

@@ -197,6 +197,12 @@ export const venues = pgTable(
     // Сайт площадки (необязательно), полный URL.
     website: text('website'),
     createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
+    // Владелец, назначенный админом. Пока он есть, новые события на площадке ставят только
+    // он и одобренные им представители; карточку площадки правит он, а не автор.
+    ownerId: uuid('owner_id').references(() => users.id, { onDelete: 'set null' }),
+    // Площадка, у которой уже был владелец: без него события на ней не ставит никто,
+    // пока админ не назначит нового (а не «снова открыта всем»).
+    ownerOnly: boolean('owner_only').notNull().default(false),
     status: venueStatusEnum('status').notNull().default('pending'),
     reviewedBy: uuid('reviewed_by').references(() => users.id, { onDelete: 'set null' }),
     reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
@@ -204,7 +210,38 @@ export const venues = pgTable(
     rejectReason: text('reject_reason'),
     createdAt: createdAt(),
   },
-  (t) => [index('venues_city_idx').on(t.cityId), index('venues_status_idx').on(t.status)],
+  (t) => [
+    index('venues_city_idx').on(t.cityId),
+    index('venues_status_idx').on(t.status),
+    index('venues_owner_idx').on(t.ownerId),
+  ],
+);
+
+/** pending — организатор попросил доступ; approved — владелец разрешил ставить события. */
+export const venueRepresentativeStatusEnum = pgEnum('venue_representative_status', [
+  'pending',
+  'approved',
+]);
+
+// Представители площадки: организаторы, которые ставят события на площадке с владельцем.
+// Отказ и снятие удаляют строку — попросить можно снова.
+export const venueRepresentatives = pgTable(
+  'venue_representatives',
+  {
+    venueId: uuid('venue_id')
+      .notNull()
+      .references(() => venues.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    status: venueRepresentativeStatusEnum('status').notNull(),
+    createdAt: createdAt(),
+    decidedAt: timestamp('decided_at', { withTimezone: true }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.venueId, t.userId] }),
+    index('venue_representatives_user_idx').on(t.userId),
+  ],
 );
 
 // Фото площадки (галерея, листается в карточке); превью — для карточки.
@@ -290,6 +327,12 @@ export const notificationKindEnum = pgEnum('notification_kind', [
   'invitation_accepted',
   'invitation_declined',
   'host_answered',
+  // Владельцы площадок и их представители.
+  'venue_owner_granted',
+  'venue_access_requested',
+  'venue_access_granted',
+  'venue_access_declined',
+  'venue_access_revoked',
 ]);
 export const notificationStatusEnum = pgEnum('notification_status', [
   'pending',

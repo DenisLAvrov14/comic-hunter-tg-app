@@ -18,6 +18,8 @@ import {
   scheduledNotifications,
   telegramChats,
   userRoles,
+  venueRepresentatives,
+  venues,
   users,
   type Participation,
 } from '../schema';
@@ -106,6 +108,10 @@ export async function anonymizeUser(
   await tx.delete(eventStaff).where(eq(eventStaff.userId, userId));
   await tx.delete(scheduledNotifications).where(eq(scheduledNotifications.userId, userId));
   await tx.update(telegramChats).set({ addedBy: null }).where(eq(telegramChats.addedBy, userId));
+  // Площадки удалённого владельца остаются без владельца и закрытыми (owner_only), пока админ
+  // не назначит нового.
+  await tx.delete(venueRepresentatives).where(eq(venueRepresentatives.userId, userId));
+  await tx.update(venues).set({ ownerId: null }).where(eq(venues.ownerId, userId));
 
   await tx
     .update(users)

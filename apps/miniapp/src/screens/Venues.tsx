@@ -626,7 +626,7 @@ function personName(p: { name: string; telegramUsername: string | null }) {
 }
 
 /** Для админа: текущий владелец площадки и назначение другого (поиск по имени или @нику). */
-function OwnerAssign({ venue, cityId }: { venue: VenueListItem; cityId: number }) {
+export function OwnerAssign({ venue, cityId }: { venue: VenueListItem; cityId: number }) {
   const queryClient = useQueryClient();
   const [searching, setSearching] = useState(false);
   const [q, setQ] = useState('');
@@ -645,6 +645,7 @@ function OwnerAssign({ venue, cityId }: { venue: VenueListItem; cityId: number }
       setSearching(false);
       setQ('');
       void queryClient.invalidateQueries({ queryKey: ['venues', cityId] });
+      void queryClient.invalidateQueries({ queryKey: ['admin', 'venueOwners'] });
     },
     onError: () => haptic('error'),
   });

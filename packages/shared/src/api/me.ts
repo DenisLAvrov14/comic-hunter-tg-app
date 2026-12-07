@@ -27,6 +27,8 @@ export const Me = z.object({
   isAdmin: z.boolean(),
   /** Может назначать и снимать админов. */
   canManageAdmins: z.boolean(),
+  /** Сколько площадок у пользователя во владении (назначает админ) — кабинет «Мои площадки». */
+  ownedVenues: z.number().int(),
 });
 export type Me = z.infer<typeof Me>;
 

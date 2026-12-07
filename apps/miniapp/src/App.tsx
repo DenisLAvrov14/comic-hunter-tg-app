@@ -17,6 +17,7 @@ import {
 import { ComedianProfileScreen, OrganizerProfileScreen, RolesScreen } from './screens/Profiles';
 import { SettingsScreen } from './screens/Settings';
 import { CalendarsScreen } from './screens/Calendars';
+import { OwnedVenuesScreen } from './screens/OwnedVenues';
 import { VenuesScreen } from './screens/Venues';
 import { AdminScreen } from './screens/Admin';
 
@@ -27,13 +28,15 @@ const t = ru.app;
  * a_venues → админка (новая площадка на проверке).
  */
 function startTarget(param: string | null): string | null {
-  const m = /^([ejiam])_([A-Za-z0-9_-]{1,64})$/.exec(param ?? '');
+  const m = /^([ejiamo])_([A-Za-z0-9_-]{1,64})$/.exec(param ?? '');
   if (!m) return null;
   if (m[1] === 'e') return `/events/${m[2]}`;
   // Организатору из уведомлений об ответах на приглашения.
   if (m[1] === 'm') return `/events/${m[2]}/manage?tab=invitations`;
   if (m[1] === 'j') return `/join/${m[2]}`;
   if (m[1] === 'a') return '/admin';
+  // Владельцу площадки: запросы доступа.
+  if (m[1] === 'o') return '/my-venues';
   return '/inbox';
 }
 
@@ -66,6 +69,7 @@ function AuthenticatedRoutes() {
           <Route path="/profile" element={<ComedianProfileScreen />} />
           <Route path="/organizer" element={<OrganizerProfileScreen />} />
           <Route path="/venues" element={<VenuesScreen />} />
+          <Route path="/my-venues" element={<OwnedVenuesScreen />} />
           <Route path="/admin" element={<AdminScreen />} />
           <Route path="/roles" element={<RolesScreen />} />
           <Route path="/settings" element={<SettingsScreen />} />
