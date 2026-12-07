@@ -136,7 +136,6 @@ function HallsEditor({
           value={rows[0]!.capacity}
           onChange={(capacity) => set(0, { capacity })}
           inputMode="numeric"
-          hint={v.capacityHint}
           invalid={invalid}
         />
       ) : (
@@ -609,7 +608,7 @@ function NewVenue({ cityId }: { cityId: number }) {
         placeholder={v.websiteHint}
         optional
       />
-      <FilePick label={v.logo} hint={v.logoHint} file={logo} onChange={setLogo} round />
+      <FilePick label={v.logo} file={logo} onChange={setLogo} round />
       <FilePick label={v.photo} file={photo} onChange={setPhoto} />
       <MissingText missing={required.missing} />
       <ErrorText error={create.error} />

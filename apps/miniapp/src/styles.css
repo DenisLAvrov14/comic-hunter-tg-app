@@ -3489,3 +3489,223 @@ button.choice {
 .step-bars > span.done {
   background: var(--accent);
 }
+
+/* ============================================================================
+   Кнопки и переключатели: объём, отклик, тумблеры вместо галочек в настройках.
+   ========================================================================== */
+
+/* Основная — лаймовая с бликом сверху и мягким свечением. */
+/* Только кнопки действий (в экране, карточке, панели) — не ячейки, плитки и вкладки. */
+:is(.screen, .card, .stack, .action-bar, .main-button, .calendar-promo, .notice-access)
+  > button:not(
+    .secondary,
+    .outline,
+    .danger,
+    .link-button,
+    .icon-button,
+    .nav-arrow,
+    .choice,
+    .calendar-promo-later
+  ),
+.main-button,
+.button-link:not(.secondary) {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, #fff 14%, var(--accent)),
+    var(--accent) 55%
+  );
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.45),
+    0 6px 20px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+/* Второстепенная — графитовая с бликом сверху, читается как объёмная кнопка. */
+button.secondary,
+button.outline,
+.button-link.secondary {
+  background: linear-gradient(180deg, #353535, #2a2a2a);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.07);
+}
+
+button.danger {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05);
+}
+
+button:disabled {
+  box-shadow: none;
+}
+
+/* Нажатие — заметное и упругое. */
+button:not(:disabled):active,
+.button-link:active,
+nav.list > a:active,
+.event-card:active {
+  transform: scale(0.97);
+}
+
+nav.list > a,
+.event-card {
+  transition: transform 0.12s ease-out;
+}
+
+/* Чипы: невыбранный — графитовый с тонкой обводкой, выбранный — лаймовый с галочкой. */
+.chip {
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06);
+  transition:
+    background-color 0.15s,
+    color 0.15s,
+    transform 0.12s ease-out;
+}
+
+.chip.active {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4);
+}
+
+/* Вкладки: выбранная — светлая пилюля с тенью, «приподнята» над дорожкой. */
+.tab.active,
+.role-switch .tab.active {
+  box-shadow:
+    0 2px 10px rgb(0 0 0 / 0.35),
+    inset 0 1px 0 rgb(255 255 255 / 0.6);
+}
+
+/* --- Тумблер: настройка «вкл/выкл» --- */
+label.checkbox.switch {
+  justify-content: space-between;
+  gap: 14px;
+  padding: 4px 0;
+  cursor: pointer;
+}
+
+label.checkbox.switch > span {
+  flex: 1 1 auto;
+}
+
+label.checkbox.switch > input[type='checkbox'] {
+  order: 2;
+  flex: 0 0 52px;
+  width: 52px;
+  height: 32px;
+  border: 0;
+  border-radius: 999px;
+  background:
+    radial-gradient(circle at center, #f4f4f2 0 12px, transparent 12.5px) left 2px center / 28px
+      28px no-repeat,
+    var(--surface);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06);
+  transition:
+    background-position 0.2s ease,
+    background-color 0.2s ease;
+}
+
+label.checkbox.switch > input[type='checkbox']:checked {
+  background:
+    radial-gradient(circle at center, #121212 0 12px, transparent 12.5px) right 2px center / 28px
+      28px no-repeat,
+    var(--accent);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4);
+}
+
+/* --- Строка состава: имя слева, круглые действия справа в той же строке --- */
+.lineup-row .grow.stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 10px;
+}
+
+.lineup-row .grow.stack > * {
+  grid-column: 1 / -1;
+}
+
+.lineup-row .grow.stack > :first-child {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.lineup-row .grow.stack > .action-bar:has(> .row-action) {
+  display: flex;
+  grid-column: 2;
+  grid-row: 1;
+  gap: 6px;
+}
+
+button.row-action {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  min-height: 38px;
+  height: 38px;
+  padding: 0;
+  border-radius: 50%;
+}
+
+button.row-action svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* --- Быстрые действия события: плитки с иконкой и короткой подписью --- */
+.tool-grid {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 8px;
+}
+
+button.tool {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-height: 0;
+  padding: 14px 6px 12px;
+  border-radius: 22px;
+  background: linear-gradient(180deg, #262626, var(--section-bg));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.tool-icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--accent);
+}
+
+.tool-icon svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Имя и «выход ~20:00» в строке состава — в одну строку, лишнее уходит в многоточие. */
+.lineup-row .stack-tight {
+  min-width: 0;
+}
+
+.lineup-row .stack-tight > :is(strong, .hint) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lineup-row .stack-tight > .hint {
+  font-size: 13px;
+}

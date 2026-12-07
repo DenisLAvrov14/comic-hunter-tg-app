@@ -183,7 +183,7 @@ export function ComedianFields({
         label={t.fields.contact}
         value={draft.contact}
         invalid={missing.includes(t.fields.contact)}
-        hint={t.fields.contactHint}
+        placeholder={t.fields.contactHint}
         onChange={(v) => set('contact', v)}
       />
       <TextField
@@ -201,7 +201,7 @@ export function ComedianFields({
       {full && (
         <>
           <LinksEditor links={draft.links} onChange={(v) => set('links', v)} />
-          <label className="checkbox">
+          <label className="checkbox switch">
             <input
               type="checkbox"
               checked={draft.isSearchable}
@@ -261,9 +261,7 @@ function ExperienceFields({
       </div>
       {total !== null && <p className="estimate">{t.fields.totalGigs(total)}</p>}
       <div className={`field-group${missing.includes(t.fields.setLengths) ? ' invalid' : ''}`}>
-        <span className="field-label">
-          {t.fields.setLengths} <span className="optional">· {t.fields.setLengthsHint}</span>
-        </span>
+        <span className="field-label">{t.fields.setLengths}</span>
         <div className="chip-grid">
           {SET_LENGTHS.map((n) => (
             <button
@@ -312,9 +310,7 @@ function SocialFields({
 }) {
   return (
     <div className="field-group">
-      <span className="field-label">
-        {t.fields.socials} <span className="optional">· {t.fields.socialsHint}</span>
-      </span>
+      <span className="field-label">{t.fields.socials}</span>
       {socialLinkTypes.map((type) => (
         <label key={type} className="social-field">
           <span className="social-name">{t.linkTypes[type]}</span>
@@ -348,9 +344,7 @@ function LinksEditor({
 
   return (
     <div className="field-group">
-      <span className="field-label">
-        {t.fields.videos} <span className="optional">· {t.fields.videosHint}</span>
-      </span>
+      <span className="field-label">{t.fields.videos}</span>
       {links.map((link, i) => (
         <div className="row" key={i}>
           <Select value={link.type} onChange={(v) => update(i, { type: v as LinkType })}>

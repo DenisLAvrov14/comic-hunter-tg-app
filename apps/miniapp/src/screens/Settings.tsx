@@ -119,7 +119,6 @@ function RulesSection() {
     <section className="card">
       <CardTitle icon="star">{r.title}</CardTitle>
       <p className="hint">{r.hint}</p>
-      {rules.data?.length === 0 && <p className="hint">{r.empty}</p>}
       {rules.data?.map((rule) => (
         <RuleEditor
           key={rule.organizerId}
@@ -202,7 +201,7 @@ function RuleEditor({
           {open ? '▴' : '▾'}
         </button>
       </div>
-      <label className="checkbox">
+      <label className="checkbox switch">
         <input
           type="checkbox"
           checked={rule.enabled}

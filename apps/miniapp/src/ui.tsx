@@ -264,7 +264,12 @@ export function TextField({
         {optional && <span className="optional"> · {t.optional}</span>}
       </span>
       {multiline ? (
-        <textarea rows={4} value={value} onChange={(e) => onChange(e.target.value)} />
+        <textarea
+          rows={4}
+          value={value}
+          placeholder={placeholder}
+          onChange={(e) => onChange(e.target.value)}
+        />
       ) : (
         <input
           value={value}

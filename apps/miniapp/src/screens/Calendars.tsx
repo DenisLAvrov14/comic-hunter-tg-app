@@ -13,7 +13,6 @@ const PROMO_PAUSE_MS = 30 * 24 * 60 * 60 * 1000;
 export function CalendarsScreen() {
   return (
     <Screen title={t.calendars.title} back={<BackButton to="/more" />}>
-      <p className="hint">{t.calendars.hint}</p>
       <GoogleSection />
       <FeedSection />
     </Screen>
@@ -164,7 +163,7 @@ function GoogleSection() {
               {g.recreate}
             </button>
           )}
-          <label className="checkbox">
+          <label className="checkbox switch">
             <input
               type="checkbox"
               checked={s.readBusy}

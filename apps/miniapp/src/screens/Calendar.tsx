@@ -12,7 +12,7 @@ import { api, ApiRequestError } from '../api';
 import { CalendarPromo } from './Calendars';
 import { ConflictList } from '../events-ui';
 import { useMe } from '../auth';
-import { formatDateTime, formatTime, toLocalParts } from '../format';
+import { deviceTimezone, formatDateTime, formatTime, toLocalParts } from '../format';
 import { haptic } from '../telegram';
 import {
   CardTitle,
@@ -483,7 +483,9 @@ function GigForm({
           <TimeInput value={from} onChange={(v) => setFrom(v)} />
         </label>
       </div>
-      <span className="field-hint">{t.eventForm.timezoneHint(tz)}</span>
+      {tz !== deviceTimezone() && (
+        <span className="field-hint">{t.eventForm.timezoneHint(tz)}</span>
+      )}
       <TextField label={c.title_} optional value={title} onChange={setTitle} />
       <MissingText missing={required.missing} />
       {add.error instanceof ApiRequestError && add.error.code === 'CONFLICT_SCHEDULE' ? (

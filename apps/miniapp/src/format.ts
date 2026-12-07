@@ -32,6 +32,11 @@ export function dateTile(iso: string, tz: string): { day: string; month: string;
   return { day: parts.day ?? '', month: parts.month ?? '', weekday: parts.weekday ?? '' };
 }
 
+/** Часовой пояс телефона: подпись «время площадки» нужна, только если он другой. */
+export function deviceTimezone(): string {
+  return Intl.DateTimeFormat().resolvedOptions().timeZone;
+}
+
 /** «20:00» */
 export function formatTime(iso: string, tz: string): string {
   return fmt(tz, { hour: '2-digit', minute: '2-digit' }).format(new Date(iso));

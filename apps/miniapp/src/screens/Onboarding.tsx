@@ -254,7 +254,6 @@ function AvatarPicker({
         <span className="field-label">
           {t.fields.avatar} <span className="optional">· {t.optional}</span>
         </span>
-        <span className="field-hint">{t.fields.avatarHint}</span>
         <button type="button" className="link-button" onClick={() => input.current?.click()}>
           {shown ? t.fields.avatarChange : t.fields.avatarPick}
         </button>

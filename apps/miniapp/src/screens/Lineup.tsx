@@ -28,6 +28,7 @@ import {
   type ParticipationAction,
   type StaffMember,
 } from '@standup/shared';
+import { Icon } from '../icons';
 import { api, ApiRequestError } from '../api';
 import {
   ActionError,
@@ -171,7 +172,6 @@ function LineupBody({
           <Link className="button-link" to={`/events/${event.id}/invite`}>
             {t.manage.invite}
           </Link>
-          <p className="hint">{t.manage.inviteHint}</p>
           <Link className="button-link secondary" to={`/events/${event.id}/edit`}>
             {t.manage.edit}
           </Link>
@@ -305,7 +305,6 @@ function AcceptedList({
   const started = Date.now() >= new Date(event.startsAt).getTime();
   return (
     <>
-      {canDrag && order.length > 1 && <p className="hint">{l.dragHint}</p>}
       {notice && <p className="warning">{notice}</p>}
       <ErrorText
         error={
@@ -348,11 +347,13 @@ function AcceptedList({
                     ).map(([a, label]) => (
                       <button
                         key={a}
-                        className={a === 'remove' ? 'danger' : 'secondary'}
+                        className={`row-action ${a === 'remove' ? 'danger' : 'secondary'}`}
                         disabled={action.busy !== null}
+                        aria-label={label}
+                        title={label}
                         onClick={() => action.run(item.id, a)}
                       >
-                        {label}
+                        <Icon name={a === 'remove' ? 'close' : 'down'} />
                       </button>
                     ))}
                 </div>
@@ -823,9 +824,45 @@ function Tools({
 
   return (
     <>
-      <button className="secondary" disabled={poster.isPending} onClick={() => poster.mutate()}>
-        {copied === 'poster' ? t.manage.copied : l.poster}
-      </button>
+      {/* Быстрые действия — плитками в ряд, а не тремя длинными кнопками. */}
+      <div className="tool-grid">
+        <button
+          className="tool"
+          disabled={poster.isPending}
+          aria-label={l.poster}
+          onClick={() => poster.mutate()}
+        >
+          <span className="tool-icon">
+            <Icon name="megaphone" />
+          </span>
+          {copied === 'poster' ? t.manage.copied : l.toolPoster}
+        </button>
+        {rights.organizer && active && (
+          <button
+            className="tool"
+            disabled={!link}
+            aria-label={t.manage.copyLink}
+            onClick={() => link && copy('link', link)}
+          >
+            <span className="tool-icon">
+              <Icon name="link" />
+            </span>
+            {copied === 'link' ? t.manage.copied : l.toolLink}
+          </button>
+        )}
+        {rights.organizer && (
+          <button
+            className="tool"
+            aria-label={t.manage.duplicate}
+            onClick={() => eventMutation.mutate(() => api.duplicateEvent(event.id))}
+          >
+            <span className="tool-icon">
+              <Icon name="calendar" />
+            </span>
+            {l.toolDuplicate}
+          </button>
+        )}
+      </div>
       <ErrorText error={poster.error} />
 
       {rights.notify && active && (
@@ -861,25 +898,10 @@ function Tools({
         <EventChat event={event} botUsername={config.data?.botUsername ?? null} />
       )}
 
-      {rights.organizer && active && (
-        <div className="stack">
-          <button className="secondary" disabled={!link} onClick={() => link && copy('link', link)}>
-            {copied === 'link' ? t.manage.copied : t.manage.copyLink}
-          </button>
-          <span className="field-hint">{t.manage.copyLinkHint}</span>
-        </div>
-      )}
-
       {rights.organizer && (
         <>
           <ErrorText error={eventMutation.error} />
           <div className="action-bar">
-            <button
-              className="secondary"
-              onClick={() => eventMutation.mutate(() => api.duplicateEvent(event.id))}
-            >
-              {t.manage.duplicate}
-            </button>
             {active && (
               <button
                 className="danger"

@@ -45,7 +45,6 @@ export function MapScreen() {
           <DateInput value={date} onChange={(v) => setDate(v)} />
         </label>
       </div>
-      <p className="hint">{m.hint}</p>
       {isPending ? (
         <p className="hint">{t.loading}</p>
       ) : error ? (

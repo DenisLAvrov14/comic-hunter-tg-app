@@ -18,7 +18,7 @@ import { api } from '../api';
 import { useMe } from '../auth';
 import { ComedianCardView } from '../comedian-card';
 import { EventCard } from '../events-ui';
-import { formatDayRange, toLocalParts, todayLocal } from '../format';
+import { deviceTimezone, formatDayRange, toLocalParts, todayLocal } from '../format';
 import { haptic } from '../telegram';
 import {
   Avatar,
@@ -381,7 +381,6 @@ function EventForm({ event }: { event?: EventDetails }) {
               </button>
             ))}
           </div>
-          <span className="field-hint">{f.languagesHint}</span>
         </div>
       </section>
 
@@ -397,7 +396,10 @@ function EventForm({ event }: { event?: EventDetails }) {
             <TimeInput value={d.startTime} onChange={(v) => set('startTime', v)} />
           </label>
         </div>
-        {venue && <span className="field-hint">{t.eventForm.timezoneHint(venue.timezone)}</span>}
+        {/* Часовой пояс — только если он не совпадает с телефоном: иначе это шум. */}
+        {venue && venue.timezone !== deviceTimezone() && (
+          <span className="field-hint">{t.eventForm.timezoneHint(venue.timezone)}</span>
+        )}
         <div className="fields">
           <TextField
             label={t.eventForm.slots}
@@ -420,13 +422,13 @@ function EventForm({ event }: { event?: EventDetails }) {
         <CardTitle icon="people">{t.eventForm.sectionRecruit}</CardTitle>
         <TextField
           label={t.eventForm.conditions}
-          hint={t.eventForm.conditionsHint}
+          placeholder={t.eventForm.conditionsHint}
           optional
           multiline
           value={d.conditions}
           onChange={(v) => set('conditions', v)}
         />
-        <label className="checkbox">
+        <label className="checkbox switch">
           <input
             type="checkbox"
             checked={d.recruitmentOpen}
@@ -434,7 +436,7 @@ function EventForm({ event }: { event?: EventDetails }) {
           />
           <span>{t.eventForm.recruitmentOpen}</span>
         </label>
-        <label className="checkbox">
+        <label className="checkbox switch">
           <input
             type="checkbox"
             checked={d.showLineup}
@@ -611,7 +613,7 @@ export function InviteScreen() {
           onAny={() => setCity(null)}
         />
       </div>
-      <label className="checkbox">
+      <label className="checkbox switch">
         <input type="checkbox" checked={freeOnly} onChange={(e) => setFreeOnly(e.target.checked)} />
         <span>{t.invite.freeOnly}</span>
       </label>
