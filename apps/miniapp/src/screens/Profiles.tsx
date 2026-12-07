@@ -14,7 +14,17 @@ import {
   organizerRequired,
 } from '../forms';
 import { haptic } from '../telegram';
-import { BackButton, ErrorText, MainButton, MissingText, Screen, useRequired } from '../ui';
+import {
+  Avatar,
+  BackButton,
+  CardTitle,
+  ErrorText,
+  MainButton,
+  MissingText,
+  Screen,
+  useCities,
+  useRequired,
+} from '../ui';
 
 const t = ru.app;
 
@@ -48,6 +58,43 @@ function useSave(setUser: (u: Me) => void) {
   return { saving, saved, error, run, fail };
 }
 
+/** Шапка профиля: крупная аватарка, имя, роль с городом и короткие факты плашками. */
+function ProfileHero({
+  name,
+  photo,
+  role,
+  cityId,
+  facts,
+}: {
+  name: string;
+  photo: string | null;
+  role: string;
+  cityId: number | null;
+  facts: string[];
+}) {
+  const { data: cities = [] } = useCities();
+  const city = cities.find((c) => c.id === cityId)?.name;
+  if (!name.trim()) return null;
+  return (
+    <section className="profile-hero">
+      <Avatar url={photo} name={name} />
+      <div className="profile-hero-text">
+        <strong>{name}</strong>
+        <span className="hint">{city ? `${role} · ${city}` : role}</span>
+        {facts.length > 0 && (
+          <span className="event-tags">
+            {facts.map((f) => (
+              <span key={f} className="tag">
+                {f}
+              </span>
+            ))}
+          </span>
+        )}
+      </div>
+    </section>
+  );
+}
+
 export function ComedianProfileScreen() {
   const { me, setUser } = useMe();
   const [draft, setDraft] = useState(() => comedianDraft(me));
@@ -56,6 +103,20 @@ export function ComedianProfileScreen() {
 
   return (
     <Screen title={t.profile.title} back={<BackButton to="/more" />}>
+      {me.comedianProfile && (
+        <ProfileHero
+          name={me.comedianProfile.stageName}
+          photo={me.comedianProfile.photos[0]?.previewUrl ?? null}
+          role={t.roles.comedian}
+          cityId={me.comedianProfile.cityId}
+          facts={[
+            me.comedianProfile.startedYear !== null &&
+              t.invite.since(me.comedianProfile.startedYear),
+            me.comedianProfile.gigsPerMonth !== null &&
+              t.invite.perMonth(me.comedianProfile.gigsPerMonth),
+          ].filter((x): x is string => typeof x === 'string')}
+        />
+      )}
       <section className="card">
         <ComedianFields draft={draft} onChange={setDraft} full missing={required.missing} />
       </section>
@@ -107,7 +168,7 @@ function Photos({ me, setUser }: { me: Me; setUser: (u: Me) => void }) {
 
   return (
     <section className="card">
-      <h2>{t.profile.photos}</h2>
+      <CardTitle icon="camera">{t.profile.photos}</CardTitle>
       <p className="hint">{t.profile.photosHint(PHOTO_LIMIT)}</p>
       {photos.length > 0 && (
         <div className="photos">
@@ -145,6 +206,15 @@ export function OrganizerProfileScreen() {
 
   return (
     <Screen title={t.organizer.title} back={<BackButton to="/more" />}>
+      {me.organizerProfile && (
+        <ProfileHero
+          name={me.organizerProfile.displayName}
+          photo={null}
+          role={t.roles.organizer}
+          cityId={me.organizerProfile.cityId}
+          facts={me.organizerProfile.projectName ? [me.organizerProfile.projectName] : []}
+        />
+      )}
       <section className="card">
         <OrganizerFields draft={draft} onChange={setDraft} full missing={required.missing} />
       </section>

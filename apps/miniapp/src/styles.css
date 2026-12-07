@@ -3167,3 +3167,325 @@ p.hint,
 .card.invitation {
   padding: 16px;
 }
+
+/* --- Аватарки без фото: буква на цветном круге (как цветные фоны аватарок в макете) --- */
+.avatar-letter {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--accent-text);
+}
+
+.avatar.tone-lime {
+  background: var(--accent);
+}
+
+.avatar.tone-coral {
+  background: var(--coral);
+}
+
+.avatar.tone-lilac {
+  background: #c9b5f5;
+}
+
+.avatar.tone-mint {
+  background: #9fe3c6;
+}
+
+.avatar.tone-sky {
+  background: #a8cdf5;
+}
+
+.avatar.tone-sand {
+  background: #f2d29b;
+}
+
+/* --- Заголовок карточки с иконкой --- */
+.card-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.card-title-icon {
+  display: grid;
+  flex: 0 0 40px;
+  place-items: center;
+  height: 40px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--accent);
+}
+
+.card-title-icon svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* --- Состав: строка компактнее, номер — в круге, кнопки — тонкие пилюли --- */
+.lineup-row {
+  gap: 10px;
+  padding: 12px 14px 12px 8px;
+  border-radius: 22px;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.045);
+}
+
+.lineup-row .position {
+  display: grid;
+  flex: 0 0 28px;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--surface);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.lineup-row .handle {
+  padding: 0 2px 0 4px;
+  font-size: 14px;
+  letter-spacing: -2px;
+  opacity: 0.6;
+}
+
+.lineup-row .action-bar button {
+  min-height: 36px;
+  padding-top: 7px;
+  padding-bottom: 7px;
+  font-size: 13px;
+}
+
+/* Галочка в подписи и в строке выбора — своего размера (а не «auto», которое её схлопывает). */
+label.checkbox input[type='checkbox'],
+.pick input[type='checkbox'] {
+  width: 22px;
+}
+
+/* «Профиль» в строке комика — лаймовая пилюля по центру строки. */
+.pick > .link-button {
+  align-self: center;
+  min-height: 0;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 13%, transparent);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.pick {
+  border-radius: 22px;
+}
+
+h2.card-title {
+  font-size: 18px;
+}
+
+/* --- Шапка профиля --- */
+.profile-hero {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 20px;
+  border-radius: var(--radius-card);
+  background: linear-gradient(
+    140deg,
+    color-mix(in srgb, var(--accent) 14%, var(--section-bg)),
+    var(--section-bg) 65%
+  );
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.045);
+}
+
+.profile-hero .avatar {
+  width: 68px;
+  height: 68px;
+  font-size: 28px;
+}
+
+.profile-hero-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.profile-hero-text strong {
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.profile-hero-text .event-tags {
+  margin-top: 4px;
+}
+
+/* Выступление в ленте календаря: в плитке время и номер, плитка — лаймовая. */
+.gig-tile .event-date {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.gig-tile .event-date-day {
+  font-size: 17px;
+  letter-spacing: -0.02em;
+}
+
+.gig-tile .event-date-month {
+  color: color-mix(in srgb, var(--accent-text) 65%, transparent);
+}
+
+.gig-tile .event-place {
+  color: var(--hint);
+  font-size: 14px;
+  white-space: normal;
+}
+
+/* Карточка-предупреждение (бот не может писать): коралловый оттенок и иконка. */
+.card.card-alert {
+  background: linear-gradient(
+    140deg,
+    color-mix(in srgb, var(--coral) 16%, var(--section-bg)),
+    var(--section-bg) 70%
+  );
+}
+
+.card-alert-text {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  color: var(--text);
+  font-size: 15px;
+}
+
+.card-alert .card-title-icon {
+  background: color-mix(in srgb, var(--coral) 20%, transparent);
+  color: var(--coral);
+}
+
+/* Заголовок с плашкой статуса: заголовок не переносится, ужимается плашка. */
+.event-head > .card-title {
+  flex: 1 0 auto;
+}
+
+.event-head > .status-pill {
+  flex: 0 1 auto;
+  text-align: center;
+}
+
+/* Состав на странице события: номер, буква-аватарка, имя. */
+.lineup > li .avatar {
+  width: 32px;
+  height: 32px;
+  font-size: 14px;
+}
+
+.lineup > li {
+  gap: 12px;
+}
+
+/* --- Выбор роли: иконка в круге, текст, круглая отметка справа --- */
+button.choice {
+  flex-direction: row;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 18px 14px 14px;
+  border-radius: var(--radius-card);
+}
+
+.choice .choice-icon {
+  display: grid;
+  flex: 0 0 48px;
+  place-items: center;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--text);
+  transition:
+    background-color 0.2s,
+    color 0.2s;
+}
+
+.choice-icon svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.choice .choice-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: 16px;
+}
+
+.choice .choice-text > span {
+  color: var(--hint);
+  font-size: 14px;
+}
+
+.choice .choice-check {
+  flex: 0 0 24px;
+  height: 24px;
+  border: 1.5px solid color-mix(in srgb, var(--text) 25%, transparent);
+  border-radius: 50%;
+}
+
+.choice.selected .choice-icon {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.choice.selected .choice-check {
+  border-color: var(--accent);
+  background: var(--accent)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23121212' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.500l4 4L18 8'/%3E%3C/svg%3E")
+    center / 14px no-repeat;
+}
+
+.choice .choice-text {
+  color: var(--text);
+}
+
+.choice .choice-text > strong {
+  font-weight: 600;
+}
+
+/* --- Шаги онбординга: подпись и сегменты --- */
+.step-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.step-progress .hint {
+  font-size: 13px;
+}
+
+.step-bars {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 6px;
+}
+
+.step-bars > span {
+  height: 5px;
+  border-radius: 999px;
+  background: var(--surface);
+}
+
+.step-bars > span.done {
+  background: var(--accent);
+}

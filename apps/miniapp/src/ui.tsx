@@ -129,6 +129,37 @@ export function MissingText({ missing }: { missing: string[] }) {
   return <p className="error">{t.missing(missing.join(', '))}</p>;
 }
 
+/** Цвета кругов-аватарок без фото: у каждого человека свой, всегда один и тот же. */
+const AVATAR_TONES = ['lime', 'coral', 'lilac', 'mint', 'sky', 'sand'] as const;
+
+function toneOf(name: string) {
+  let h = 0;
+  for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return AVATAR_TONES[h % AVATAR_TONES.length];
+}
+
+/** Фото человека, а без него — первая буква имени на цветном круге. */
+export function Avatar({ url, name }: { url: string | null | undefined; name: string }) {
+  if (url) return <img className="avatar" src={url} alt="" />;
+  return (
+    <span className={`avatar avatar-letter tone-${toneOf(name)}`} aria-hidden="true">
+      {name.trim().charAt(0).toUpperCase()}
+    </span>
+  );
+}
+
+/** Заголовок карточки с иконкой в круге — карточки различаются с первого взгляда. */
+export function CardTitle({ icon, children }: { icon: IconName; children: ReactNode }) {
+  return (
+    <h2 className="card-title">
+      <span className="card-title-icon">
+        <Icon name={icon} />
+      </span>
+      <span className="grow">{children}</span>
+    </h2>
+  );
+}
+
 /** Пустой список: иконка в круге и короткая подпись, а не одинокая серая строка. */
 export function Empty({ text, icon = 'inbox' }: { text: string; icon?: IconName }) {
   return (

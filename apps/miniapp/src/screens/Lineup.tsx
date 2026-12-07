@@ -39,7 +39,17 @@ import {
 } from '../events-ui';
 import { formatTime } from '../format';
 import { haptic, openTelegramUrl, setVerticalSwipes, withConfirm } from '../telegram';
-import { BackButton, Empty, ErrorText, MissingText, Screen, TextField, useRequired } from '../ui';
+import {
+  Avatar,
+  BackButton,
+  CardTitle,
+  Empty,
+  ErrorText,
+  MissingText,
+  Screen,
+  TextField,
+  useRequired,
+} from '../ui';
 
 const t = ru.app;
 const l = t.lineup;
@@ -391,11 +401,7 @@ function ItemHead({ item, timezone }: { item: LineupItem; timezone: string }) {
   return (
     <div className="row">
       {item.position !== null && <span className="position">{item.position}</span>}
-      {c.photoUrl ? (
-        <img className="avatar" src={c.photoUrl} alt="" />
-      ) : (
-        <span className="avatar" />
-      )}
+      <Avatar url={c.photoUrl} name={c.stageName} />
       <div className="grow stack-tight">
         <strong>{c.stageName}</strong>
         <span className="hint">
@@ -824,7 +830,7 @@ function Tools({
 
       {rights.notify && active && (
         <section className="card">
-          <h2>{l.broadcast}</h2>
+          <CardTitle icon="send">{l.broadcast}</CardTitle>
           <TextField
             label={l.broadcastText}
             placeholder={l.broadcastPlaceholder}
@@ -903,7 +909,7 @@ function EventChat({ event, botUsername }: { event: EventDetails; botUsername: s
   const connect = botUsername ? `https://t.me/${botUsername}?start=chat_${event.id}` : null;
   return (
     <section className="card">
-      <h2>{t.manage.chat}</h2>
+      <CardTitle icon="chat">{t.manage.chat}</CardTitle>
       {event.chatLink ? (
         <>
           <span className="field-hint">{t.manage.chatConnectedHint}</span>
@@ -949,7 +955,7 @@ function Hosts({ event, staff }: { event: EventDetails; staff: StaffMember[] }) 
 
   return (
     <section className="card">
-      <h2>{l.hosts}</h2>
+      <CardTitle icon="mic">{l.hosts}</CardTitle>
       {staff.map((m) => (
         <div key={m.userId} className="row host-row">
           <span className="grow stack-tight">
@@ -1034,7 +1040,7 @@ function Posts({ event }: { event: EventDetails }) {
 
   return (
     <section className="card">
-      <h2>{p.title}</h2>
+      <CardTitle icon="megaphone">{p.title}</CardTitle>
       <p className="hint">{p.hint(config.data?.botUsername ?? '')}</p>
       {posts.data && posts.data.length > 0 && (
         <p className="success">

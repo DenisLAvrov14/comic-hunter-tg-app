@@ -17,6 +17,7 @@ import {
 import { estimateTotalGigs } from '@standup/domain';
 import { CitySelect, TextField } from './ui';
 import { Select } from './select';
+import { Icon, type IconName } from './icons';
 
 const t = ru.app;
 
@@ -470,6 +471,12 @@ const roleHint: Record<UserRole, string> = {
   host: t.roles.hostHint,
 };
 
+const ROLE_ICONS: Record<UserRole, IconName> = {
+  comedian: 'mic',
+  organizer: 'briefcase',
+  host: 'star',
+};
+
 export function RolePicker({
   value,
   onChange,
@@ -488,8 +495,14 @@ export function RolePicker({
           aria-pressed={value.includes(role)}
           onClick={() => toggle(role)}
         >
-          <strong>{t.roles[role]}</strong>
-          <span>{roleHint[role]}</span>
+          <span className="choice-icon">
+            <Icon name={ROLE_ICONS[role]} />
+          </span>
+          <span className="choice-text">
+            <strong>{t.roles[role]}</strong>
+            <span>{roleHint[role]}</span>
+          </span>
+          <span className="choice-check" aria-hidden="true" />
         </button>
       ))}
     </div>

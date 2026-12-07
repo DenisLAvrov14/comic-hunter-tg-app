@@ -17,6 +17,7 @@ import { useActiveRole } from '../navigation';
 import { haptic, withConfirm } from '../telegram';
 import {
   BackButton,
+  CardTitle,
   CitySelect,
   ErrorText,
   MissingText,
@@ -582,7 +583,7 @@ function NewVenue({ cityId }: { cityId: number }) {
     };
   return (
     <section className="card">
-      <h2>{v.add}</h2>
+      <CardTitle icon="building">{v.add}</CardTitle>
       <TextField
         label={t.fields.venueName}
         value={name}

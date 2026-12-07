@@ -22,7 +22,9 @@ import {
 import { formatDateTime } from '../format';
 import { haptic, openTelegramUrl, withConfirm } from '../telegram';
 import {
+  Avatar,
   BackButton,
+  CardTitle,
   CitySelect,
   Empty,
   ErrorText,
@@ -178,7 +180,7 @@ function EventBody({
 
       {event.conditions && (
         <section className="card">
-          <h2>{t.events.conditions}</h2>
+          <CardTitle icon="info">{t.events.conditions}</CardTitle>
           <p className="pre">{event.conditions}</p>
         </section>
       )}
@@ -186,10 +188,10 @@ function EventBody({
       {mine && (
         <section className="card">
           <div className="event-head">
-            <h2>{t.events.myStatus}</h2>
+            <CardTitle icon="mic">{t.events.myStatus}</CardTitle>
             <span className="status-pill">
               {t.participationStatuses[mine.status]}
-              {mine.position ? ` · ${t.events.position(mine.position)}` : ''}
+              {mine.position ? ` · ${t.calendar.position(mine.position)}` : ''}
             </span>
           </div>
           {mine.status === 'accepted' && isSoon(event.startsAt) && (
@@ -220,7 +222,7 @@ function EventBody({
       )}
 
       <section className="card">
-        <h2>{t.events.lineup}</h2>
+        <CardTitle icon="list">{t.events.lineup}</CardTitle>
         {event.lineup === null ? (
           <p className="hint">{t.events.lineupHidden}</p>
         ) : event.lineup.length === 0 ? (
@@ -230,6 +232,7 @@ function EventBody({
             {event.lineup.map((l) => (
               <li key={l.position}>
                 <span className="performer-pos">{l.position}</span>
+                <Avatar url={null} name={l.stageName} />
                 <span className="grow">{l.stageName}</span>
               </li>
             ))}

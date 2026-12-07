@@ -7,7 +7,7 @@ import { useMe } from '../auth';
 import { ComedianCardView } from '../comedian-card';
 import { formatDateTime, todayLocal } from '../format';
 import { haptic } from '../telegram';
-import { CitySelect, Empty, ErrorText, Screen, useCities } from '../ui';
+import { Avatar, CitySelect, Empty, ErrorText, Screen, useCities } from '../ui';
 import { DateInput } from '../pickers';
 
 const t = ru.app;
@@ -110,13 +110,7 @@ function MapEventItem({ e, city }: { e: MapEvent; city?: string }) {
                     onClick={() => setPerson(person === p.comedianId ? null : p.comedianId)}
                   >
                     <span className="performer-pos">{p.position}</span>
-                    {p.photoUrl ? (
-                      <img className="avatar" src={p.photoUrl} alt="" />
-                    ) : (
-                      <span className="avatar avatar-letter" aria-hidden="true">
-                        {p.stageName.trim().charAt(0).toUpperCase()}
-                      </span>
-                    )}
+                    <Avatar url={p.photoUrl} name={p.stageName} />
                     <span className="grow">{p.stageName}</span>
                     <span className="chevron" aria-hidden="true">
                       {person === p.comedianId ? '▴' : '▾'}

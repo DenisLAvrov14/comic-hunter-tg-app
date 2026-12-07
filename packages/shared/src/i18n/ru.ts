@@ -498,6 +498,9 @@ export const ru = {
       empty: 'Событий пока нет.',
     },
     eventForm: {
+      sectionAbout: 'О событии',
+      sectionWhen: 'Когда и сколько мест',
+      sectionRecruit: 'Набор',
       createTitle: 'Новое событие',
       editTitle: 'Редактирование',
       title: 'Название',

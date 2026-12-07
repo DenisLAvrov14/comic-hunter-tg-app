@@ -21,7 +21,9 @@ import { EventCard } from '../events-ui';
 import { formatDayRange, toLocalParts, todayLocal } from '../format';
 import { haptic } from '../telegram';
 import {
+  Avatar,
   BackButton,
+  CardTitle,
   CitySelect,
   ErrorText,
   MainButton,
@@ -293,6 +295,7 @@ function EventForm({ event }: { event?: EventDetails }) {
   return (
     <Screen title={event ? t.eventForm.editTitle : t.eventForm.createTitle} back={<BackButton />}>
       <section className="card">
+        <CardTitle icon="mic">{t.eventForm.sectionAbout}</CardTitle>
         <TextField
           label={t.eventForm.title}
           value={d.title}
@@ -383,6 +386,7 @@ function EventForm({ event }: { event?: EventDetails }) {
       </section>
 
       <section className="card">
+        <CardTitle icon="calendar">{t.eventForm.sectionWhen}</CardTitle>
         <div className="fields">
           <label className={required.isMissing(f.date) ? 'invalid' : undefined}>
             {t.eventForm.date}
@@ -413,6 +417,7 @@ function EventForm({ event }: { event?: EventDetails }) {
       </section>
 
       <section className="card">
+        <CardTitle icon="people">{t.eventForm.sectionRecruit}</CardTitle>
         <TextField
           label={t.eventForm.conditions}
           hint={t.eventForm.conditionsHint}
@@ -524,11 +529,7 @@ export function ComediansScreen() {
           {data?.map((c) => (
             <div key={c.id} className="stack">
               <div className="pick">
-                {c.photoUrl ? (
-                  <img className="avatar" src={c.photoUrl} alt="" />
-                ) : (
-                  <span className="avatar" />
-                )}
+                <Avatar url={c.photoUrl} name={c.stageName} />
                 <ComedianSummary c={c} />
                 <button
                   className="link-button"
@@ -638,11 +639,7 @@ export function InviteScreen() {
                   disabled={inEvent.has(c.id)}
                   onChange={() => toggle(c.id)}
                 />
-                {c.photoUrl ? (
-                  <img className="avatar" src={c.photoUrl} alt="" />
-                ) : (
-                  <span className="avatar" />
-                )}
+                <Avatar url={c.photoUrl} name={c.stageName} />
                 <ComedianSummary c={c} note={inEvent.get(c.id)} />
                 <button
                   className="link-button"

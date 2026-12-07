@@ -7,9 +7,10 @@ import {
   type AutoAcceptRuleInput,
 } from '@standup/shared';
 import { api } from '../api';
+import { Icon } from '../icons';
 import { useMe } from '../auth';
 import { askWriteAccess, haptic } from '../telegram';
-import { BackButton, ErrorText, MainButton, Screen, TextField } from '../ui';
+import { BackButton, CardTitle, ErrorText, MainButton, Screen, TextField } from '../ui';
 import { TimeInput } from '../pickers';
 import { Select } from '../select';
 
@@ -49,8 +50,13 @@ export function SettingsScreen() {
   return (
     <Screen title={s.title} back={<BackButton to="/more" />}>
       {!me.botStarted && (
-        <section className="card">
-          <p className="hint">{s.botOff}</p>
+        <section className="card card-alert">
+          <p className="card-alert-text">
+            <span className="card-title-icon">
+              <Icon name="bell" />
+            </span>
+            <span>{s.botOff}</span>
+          </p>
           <button onClick={enableBot}>{t.onboarding.enableNotifications}</button>
         </section>
       )}
@@ -111,7 +117,7 @@ function RulesSection() {
 
   return (
     <section className="card">
-      <h2>{r.title}</h2>
+      <CardTitle icon="star">{r.title}</CardTitle>
       <p className="hint">{r.hint}</p>
       {rules.data?.length === 0 && <p className="hint">{r.empty}</p>}
       {rules.data?.map((rule) => (

@@ -14,7 +14,16 @@ import { ConflictList } from '../events-ui';
 import { useMe } from '../auth';
 import { formatDateTime, formatTime, toLocalParts } from '../format';
 import { haptic } from '../telegram';
-import { CitySelect, Empty, ErrorText, MissingText, Screen, TextField, useRequired } from '../ui';
+import {
+  CardTitle,
+  CitySelect,
+  Empty,
+  ErrorText,
+  MissingText,
+  Screen,
+  TextField,
+  useRequired,
+} from '../ui';
 import { DateInput, TimeInput } from '../pickers';
 import { Select } from '../select';
 
@@ -182,7 +191,6 @@ function Day({ date, items, tz }: { date: string; items: Item[]; tz: string }) {
 function GigCard({ gig }: { gig: CalendarGig }) {
   const tz = gig.timezone;
   const flags = [
-    gig.position ? c.position(gig.position) : null,
     c.stage(formatTime(gig.stageStart, tz)),
     gig.dayConfirmation === 'confirmed'
       ? `✓ ${c.confirmed}`
@@ -190,15 +198,27 @@ function GigCard({ gig }: { gig: CalendarGig }) {
         ? `✕ ${c.declined}`
         : null,
     gig.autoAccepted ? c.autoAccepted : null,
-  ].filter(Boolean);
+  ].filter((f): f is string => Boolean(f));
   return (
-    <Link className="event-card" to={`/events/${gig.eventId}`}>
-      <span className="event-when">{formatTime(gig.startsAt, tz)}</span>
-      <strong>{gig.title}</strong>
-      <span className="hint">
-        {gig.venue} · {gig.address}
+    <Link className="event-card event-tile gig-tile" to={`/events/${gig.eventId}`}>
+      {/* День уже в заголовке — в плитке время начала и номер в составе. */}
+      <span className="event-date" aria-hidden="true">
+        <span className="event-date-day">{formatTime(gig.startsAt, tz)}</span>
+        {gig.position ? <span className="event-date-month">{c.position(gig.position)}</span> : null}
       </span>
-      <span className="hint">{flags.join(' · ')}</span>
+      <span className="event-body">
+        <strong className="event-title">{gig.title}</strong>
+        <span className="event-place">
+          {gig.venue} · {gig.address}
+        </span>
+        <span className="event-tags">
+          {flags.map((f) => (
+            <span key={f} className="tag">
+              {f}
+            </span>
+          ))}
+        </span>
+      </span>
     </Link>
   );
 }
@@ -423,7 +443,7 @@ function GigForm({
   });
   return (
     <section className="card">
-      <h2>{initial ? c.editGig : c.addGig}</h2>
+      <CardTitle icon="calendar">{initial ? c.editGig : c.addGig}</CardTitle>
       <CitySelect
         value={cityId}
         onChange={(id) => {

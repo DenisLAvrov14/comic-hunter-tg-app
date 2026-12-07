@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ru } from '@standup/shared';
 import { api } from '../api';
 import { haptic, isApplePlatform, openExternal, withConfirm } from '../telegram';
-import { BackButton, ErrorText, Screen } from '../ui';
+import { BackButton, CardTitle, ErrorText, Screen } from '../ui';
 
 const t = ru.app;
 const PROMO_KEY = 'standup.calendarPromoHiddenAt';
@@ -69,7 +69,7 @@ export function CalendarPromo() {
   );
   return (
     <section className="card calendar-promo">
-      <h2>{p.title}</h2>
+      <CardTitle icon="calendar">{p.title}</CardTitle>
       <p className="hint">{p.text}</p>
       <div className="stack">{isApplePlatform() ? [apple, gButton] : [gButton, apple]}</div>
       <button
@@ -134,7 +134,7 @@ function GoogleSection() {
 
   return (
     <section className="card">
-      <h2>{g.title}</h2>
+      <CardTitle icon="sync">{g.title}</CardTitle>
       {!s.connected && (
         <>
           <p className="hint">{g.hint}</p>
@@ -224,7 +224,7 @@ function FeedSection() {
   const data = feed.data;
   return (
     <section className="card">
-      <h2>{f.title}</h2>
+      <CardTitle icon="link">{f.title}</CardTitle>
       <p className="hint">{f.hint}</p>
       {data && (
         <>

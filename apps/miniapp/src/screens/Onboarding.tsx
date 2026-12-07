@@ -15,7 +15,7 @@ import {
   organizerRequired,
 } from '../forms';
 import { askWriteAccess, haptic } from '../telegram';
-import { BackButton, ErrorText, MainButton, MissingText, useRequired } from '../ui';
+import { BackButton, CardTitle, ErrorText, MainButton, MissingText, useRequired } from '../ui';
 
 const t = ru.app;
 const o = t.onboarding;
@@ -35,7 +35,7 @@ export function Onboarding() {
 
   return (
     <div className="screen">
-      <p className="hint">{o.step(step === 'roles' ? 1 : step === 'profile' ? 2 : 3, total)}</p>
+      <StepProgress n={step === 'roles' ? 1 : step === 'profile' ? 2 : 3} total={total} />
       {step === 'roles' && (
         <RolesStep
           me={me}
@@ -171,7 +171,7 @@ function ProfileStep({
       <h1>{o.profileTitle}</h1>
       {isComedian && (
         <section className="card">
-          {isOrganizer && <h2>{o.comedianSection}</h2>}
+          {isOrganizer && <CardTitle icon="mic">{o.comedianSection}</CardTitle>}
           <AvatarPicker
             file={avatar}
             current={me.comedianProfile?.photos[0]?.previewUrl ?? null}
@@ -188,7 +188,7 @@ function ProfileStep({
       )}
       {isOrganizer && (
         <section className="card">
-          {isComedian && <h2>{o.organizerSection}</h2>}
+          {isComedian && <CardTitle icon="briefcase">{o.organizerSection}</CardTitle>}
           <OrganizerFields
             draft={organizer}
             onChange={setOrganizerDraft}
@@ -311,5 +311,19 @@ function NotificationsStep({
       <ErrorText error={error} />
       <MainButton text={me.botStarted ? o.finish : o.skip} onClick={onDone} />
     </>
+  );
+}
+
+/** «Шаг 2 из 3» — подписью и полоской из сегментов: пройденные и текущий лаймовые. */
+function StepProgress({ n, total }: { n: number; total: number }) {
+  return (
+    <div className="step-progress">
+      <span className="hint">{o.step(n, total)}</span>
+      <span className="step-bars" aria-hidden="true">
+        {Array.from({ length: total }, (_, i) => (
+          <span key={i} className={i < n ? 'done' : undefined} />
+        ))}
+      </span>
+    </div>
   );
 }

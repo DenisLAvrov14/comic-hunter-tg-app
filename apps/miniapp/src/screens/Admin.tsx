@@ -5,7 +5,7 @@ import { ru, type AdminPerson, type PendingVenue } from '@standup/shared';
 import { api } from '../api';
 import { useMe } from '../auth';
 import { haptic, openTelegramProfile, withConfirm } from '../telegram';
-import { BackButton, CitySelect, ErrorText, Screen, TextField } from '../ui';
+import { BackButton, CardTitle, CitySelect, ErrorText, Screen, TextField } from '../ui';
 import { ContactLink, VenueCard } from '../venue-card';
 import { Select } from '../select';
 import { OwnerAssign } from './Venues';
@@ -84,7 +84,7 @@ function VenueOwners() {
     <>
       <p className="hint">{a.ownersHint}</p>
       <section className="card">
-        <h2>{a.owners}</h2>
+        <CardTitle icon="building">{a.owners}</CardTitle>
         {owners.data?.length === 0 && <p className="hint">{a.ownersEmpty}</p>}
         {owners.data?.map((item) => (
           <div key={item.venueId} className="row host-row">
@@ -113,7 +113,7 @@ function VenueOwners() {
       </section>
 
       <section className="card">
-        <h2>{a.ownerAssignTitle}</h2>
+        <CardTitle icon="person">{a.ownerAssignTitle}</CardTitle>
         <CitySelect
           value={cityId}
           onChange={(id) => {
@@ -284,7 +284,7 @@ function Admins() {
   return (
     <>
       <section className="card">
-        <h2>{a.admins}</h2>
+        <CardTitle icon="shield">{a.admins}</CardTitle>
         <p className="hint">{a.adminsHint}</p>
         {admins.isPending ? (
           <p className="hint">{t.loading}</p>
@@ -342,7 +342,7 @@ function Admins() {
       </section>
 
       <section className="card">
-        <h2>{a.grantTitle}</h2>
+        <CardTitle icon="shield">{a.grantTitle}</CardTitle>
         {!canManage ? (
           <p className="hint">{a.cantManage}</p>
         ) : (
