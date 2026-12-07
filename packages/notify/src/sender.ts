@@ -93,6 +93,11 @@ export interface ChatPoster {
   edit(
     msg: OutgoingMessage & { messageId: number },
   ): Promise<{ status: 'ok' } | { status: 'failed'; error: string }>;
+  /** Переименовать группу (нужно право бота «Изменение профиля группы»). */
+  setTitle(
+    chatId: number,
+    title: string,
+  ): Promise<{ status: 'ok' } | { status: 'failed'; error: string }>;
 }
 
 function markup(buttons?: InlineButton[][]) {
@@ -157,6 +162,12 @@ export class BotApiPoster implements ChatPoster {
     if (r.ok || r.error.includes('message is not modified')) return { status: 'ok' as const };
     return { status: 'failed' as const, error: r.error };
   }
+
+  async setTitle(chatId: number, title: string) {
+    const r = await this.call('setChatTitle', { chat_id: chatId, title });
+    if (r.ok || r.error.includes('not modified')) return { status: 'ok' as const };
+    return { status: 'failed' as const, error: r.error };
+  }
 }
 
 /** Тесты и dev без токена. */
@@ -173,6 +184,13 @@ export class MemoryPoster implements ChatPoster {
 
   async edit(msg: OutgoingMessage & { messageId: number }) {
     this.edits.push(msg);
+    return { status: 'ok' as const };
+  }
+
+  readonly titles: Array<{ chatId: number; title: string }> = [];
+
+  async setTitle(chatId: number, title: string) {
+    this.titles.push({ chatId, title });
     return { status: 'ok' as const };
   }
 }

@@ -1,7 +1,7 @@
 // Анонсы событий в группах и каналах (SPEC §7.4). В группах web_app-кнопки не работают —
 // кнопка ведёт на прямую ссылку Mini App t.me/<bot>/<app>?startapp=e_<id>.
 import { and, eq, schema, sql, type Db } from '@standup/db';
-import { ru } from '@standup/shared';
+import { comedianLanguages, ru } from '@standup/shared';
 import { dateTime } from './format';
 import { appLink, type LinkConfig } from './links';
 import type { ChatPoster, OutgoingMessage } from './sender';
@@ -9,6 +9,14 @@ import type { ChatPoster, OutgoingMessage } from './sender';
 const { events, venues, users, organizerProfiles, participations, eventPosts, telegramChats } =
   schema;
 const t = ru.post;
+
+/** «казахский, русский» — в порядке comedianLanguages. */
+export function languageList(languages: readonly string[]): string {
+  return comedianLanguages
+    .filter((l) => languages.includes(l))
+    .map((l) => ru.app.languages[l].toLowerCase())
+    .join(', ');
+}
 
 export async function renderEventPost(
   db: Db,
@@ -41,6 +49,7 @@ export async function renderEventPost(
     t.when(dateTime(e.startsAt, row.venue.timezone)),
     t.venue(row.venue.name, row.venue.address),
     t.format(ru.app.formats[e.format], e.slotsCount),
+    t.language(languageList(e.languages)),
     t.organizer(row.organizer),
     ...(e.conditions.trim() ? [t.conditions(e.conditions.trim())] : []),
     '',

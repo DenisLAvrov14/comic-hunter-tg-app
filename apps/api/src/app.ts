@@ -15,7 +15,7 @@ import { eventRoutes } from './routes/events';
 import { internalRoutes } from './routes/internal';
 import { referenceRoutes } from './routes/reference';
 import { lineupRoutes } from './routes/lineup';
-import { refreshEventPosts, type ChatPoster } from '@standup/notify';
+import { refreshEventChatTitle, refreshEventPosts, type ChatPoster } from '@standup/notify';
 import { postRoutes } from './routes/posts';
 import { adminRoutes } from './routes/admin';
 import { googleCallbackRoutes, googleRoutes, type GoogleDeps } from './routes/google';
@@ -67,6 +67,11 @@ export async function buildApp({ config, db, storage, poster, googleFetch }: App
       await refreshEventPosts(db, poster, links, eventId);
     } catch (err) {
       app.log.warn({ err, eventId }, 'event posts refresh failed');
+    }
+    try {
+      await refreshEventChatTitle(db, poster, eventId);
+    } catch (err) {
+      app.log.warn({ err, eventId }, 'event chat title refresh failed');
     }
   };
 

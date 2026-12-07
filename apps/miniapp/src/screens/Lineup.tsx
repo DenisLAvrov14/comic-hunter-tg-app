@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   DndContext,
@@ -22,6 +22,7 @@ import { CSS } from '@dnd-kit/utilities';
 import {
   ru,
   type EventDetails,
+  type InvitationsResponse,
   type Lineup,
   type LineupItem,
   type ParticipationAction,
@@ -90,6 +91,7 @@ export function LineupScreen() {
   return (
     <Screen title={event.title} back={<BackButton to="/my-events" />}>
       <SavedBanner />
+      <InvitedBanner />
       <LineupBody event={event} lineup={lineupQ.data} rights={rightsOf(event)} />
     </Screen>
   );
@@ -110,6 +112,23 @@ function SavedBanner() {
   );
 }
 
+/** Итог «Пригласить комиков»: сколько ушло и что будет дальше. */
+function InvitedBanner() {
+  const invited = (useLocation().state as { invited?: InvitationsResponse } | null)?.invited;
+  if (!invited) return null;
+  const v = t.invite;
+  return (
+    <div className="notice-success" role="status">
+      <strong>{v.sentTitle(invited.invited.length)}</strong>
+      <span>{v.sentHint}</span>
+      {invited.autoAccepted.length > 0 && <span>{v.sentAuto(invited.autoAccepted.length)}</span>}
+      {invited.skipped.length > 0 && <span>{v.sentSkipped(invited.skipped.length)}</span>}
+    </div>
+  );
+}
+
+const TABS: readonly Tab[] = ['accepted', 'applications', 'invitations', 'reserve'];
+
 function LineupBody({
   event,
   lineup,
@@ -119,7 +138,11 @@ function LineupBody({
   lineup: Lineup | undefined;
   rights: Rights;
 }) {
-  const [tab, setTab] = useState<Tab>('accepted');
+  const [params] = useSearchParams();
+  const [tab, setTab] = useState<Tab>(() => {
+    const asked = params.get('tab') as Tab | null;
+    return asked && TABS.includes(asked) && rights.organizer ? asked : 'accepted';
+  });
   const [replacing, setReplacing] = useState<LineupItem | null>(null);
   const action = useParticipationAction([
     ['lineup', event.id],
@@ -134,10 +157,11 @@ function LineupBody({
     <>
       <EventCard e={event} to={`/events/${event.id}`} />
       {rights.organizer && active && (
-        <div className="row wrap">
+        <div className="stack">
           <Link className="button-link" to={`/events/${event.id}/invite`}>
             {t.manage.invite}
           </Link>
+          <p className="hint">{t.manage.inviteHint}</p>
           <Link className="button-link secondary" to={`/events/${event.id}/edit`}>
             {t.manage.edit}
           </Link>
@@ -176,12 +200,19 @@ function LineupBody({
         <Applications event={event} items={lineup.applications} action={action} active={active} />
       ) : (
         <>
-          <SimpleList
-            event={event}
-            items={lineup[tab]}
-            action={action}
-            disabled={!active || !rights.organizer}
-          />
+          {tab === 'invitations' && <InvitationsSummary lineup={lineup} />}
+          {tab === 'invitations' && lineup.invitations.length > 0 && (
+            <h2 className="section-title">{l.waitingTitle}</h2>
+          )}
+          {/* Во «Позвали» пустой список ожидающих не нужен — хватает сводки. */}
+          {(tab !== 'invitations' || lineup.invitations.length > 0) && (
+            <SimpleList
+              event={event}
+              items={lineup[tab]}
+              action={action}
+              disabled={!active || !rights.organizer}
+            />
+          )}
           {tab === 'invitations' && (
             <ClosedList
               event={event}
@@ -582,21 +613,69 @@ function SimpleList({
   );
 }
 
+const refused = (i: LineupItem) => i.status === 'declined' || i.status === 'withdrawn';
+
+/** Сводка по приглашениям: сколько позвали и что ответили. */
+function InvitationsSummary({ lineup }: { lineup: Lineup }) {
+  const fromInvite = (xs: LineupItem[]) => xs.filter((i) => i.source === 'invitation');
+  const closed = fromInvite(lineup.closed);
+  const waiting = lineup.invitations.length;
+  const accepted = fromInvite(lineup.accepted).length + fromInvite(lineup.reserve).length;
+  const declined = closed.filter(refused).length;
+  const total = waiting + accepted + closed.length;
+  if (total === 0) return <p className="hint">{l.noInvitations}</p>;
+  return (
+    <div className="invite-summary">
+      <span>
+        <strong>{total}</strong> {l.summary.total}
+      </span>
+      <span>
+        <strong>{waiting}</strong> {l.summary.waiting}
+      </span>
+      <span>
+        <strong>{accepted}</strong> {l.summary.accepted}
+      </span>
+      <span className={declined ? 'danger-text' : undefined}>
+        <strong>{declined}</strong> {l.summary.declined}
+      </span>
+    </div>
+  );
+}
+
 /**
- * Приглашения, на которые уже не ждём ответа: отказ, снятие, или событие началось без ответа.
- * Видно, кто именно отказался, — чтобы не путать с ожидающими.
+ * Приглашения, на которые уже не ждём ответа. Отказавшиеся — отдельным списком, чтобы
+ * сразу было видно, кого заменить; ниже — отозванные и не ответившие до начала.
  */
 function ClosedList({ event, items }: { event: EventDetails; items: LineupItem[] }) {
+  const declined = items.filter(refused);
+  const other = items.filter((i) => !refused(i));
+  return (
+    <>
+      <ClosedGroup event={event} title={l.declinedTitle} items={declined} />
+      <ClosedGroup event={event} title={l.closedInvitations} items={other} />
+    </>
+  );
+}
+
+function ClosedGroup({
+  event,
+  title,
+  items,
+}: {
+  event: EventDetails;
+  title: string;
+  items: LineupItem[];
+}) {
   if (items.length === 0) return null;
   return (
     <>
-      <h2 className="section-title">{l.closedInvitations}</h2>
+      <h2 className="section-title">{title}</h2>
       <div className="list">
         {items.map((item) => (
           <div key={item.id} className="lineup-row muted">
             <ItemHead item={item} timezone={event.timezone} />
-            <span className={item.status === 'declined' ? 'danger-text' : 'hint'}>
-              {item.status === 'declined'
+            <span className={refused(item) ? 'danger-text' : 'hint'}>
+              {refused(item)
                 ? l.declinedInvite
                 : item.status === 'invited'
                   ? l.noAnswer

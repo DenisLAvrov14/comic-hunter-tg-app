@@ -2811,3 +2811,43 @@ button.calendar-promo-later {
   align-self: center;
   color: var(--hint);
 }
+
+/* Отметка в списке приглашения: комик уже в событии. */
+.success-text {
+  color: var(--accent);
+  font-size: 13px;
+}
+
+.pick.muted {
+  opacity: 0.55;
+}
+
+/* Сводка во вкладке «Позвали»: позвали · ждут · приняли · отказались. */
+.invite-summary {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin: 4px 0 8px;
+}
+
+.invite-summary > span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 10px 4px;
+  border-radius: var(--radius-field);
+  background: var(--section-bg);
+  color: var(--hint);
+  font-size: 12px;
+  text-align: center;
+}
+
+.invite-summary strong {
+  color: var(--text);
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.invite-summary .danger-text strong {
+  color: var(--danger);
+}

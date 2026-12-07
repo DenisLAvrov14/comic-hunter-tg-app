@@ -32,6 +32,10 @@ export const notificationKinds = [
   'venue_rejected',
   'admin_granted',
   'event_chat_invite',
+  // Ответы на приглашения — организатору.
+  'invitation_accepted',
+  'invitation_declined',
+  'host_answered',
 ] as const;
 export type NotificationKind = (typeof notificationKinds)[number];
 
@@ -161,7 +165,8 @@ export interface TransitionNotice {
 
 /**
  * Уведомления, которые порождает переход участия (SPEC §4: «каждый переход порождает
- * уведомление»). Реакции самого получателя (комик принял приглашение) не уведомляются.
+ * уведомление»). Ответ комика на приглашение (принял, отказался, передумал до ответа)
+ * уходит организатору — чтобы он видел, кто будет, и успел позвать других.
  */
 export function noticesForTransition(t: {
   from: ParticipationStatus | null;
@@ -193,6 +198,15 @@ export function noticesForTransition(t: {
   }
   if (t.to === 'counter_proposed')
     return [{ kind: 'counter_proposal_received', audience: 'organizer' }];
+  if (t.from === 'invited' && t.to === 'accepted') {
+    return [{ kind: 'invitation_accepted', audience: 'organizer' }];
+  }
+  if (
+    (t.from === 'invited' && t.to === 'declined') ||
+    ((t.from === 'invited' || t.from === 'counter_proposed') && t.to === 'withdrawn')
+  ) {
+    return [{ kind: 'invitation_declined', audience: 'organizer' }];
+  }
   if (t.to === 'withdrawn' && t.from === 'accepted') {
     return [{ kind: 'withdrawal_alert', audience: 'event_staff' }];
   }

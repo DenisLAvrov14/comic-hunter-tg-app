@@ -319,9 +319,27 @@ export const lineupRoutes: FastifyPluginAsync<{
   app.post('/events/:id/hosting', async (req): Promise<{ status: StaffStatus }> => {
     const { id } = IdParams.parse(req.params);
     const { value } = HostingAnswerRequest.parse(req.body);
+    const before = await findStaff(db, id, req.user.sub);
     const row = await setStaffStatus(db, id, req.user.sub, value);
     if (!row) throw new ApiError('NOT_FOUND');
-    if (row.status === 'accepted') await inviteToEventChat(db, id, [req.user.sub], new Date());
+    const now = new Date();
+    if (row.status === 'accepted') await inviteToEventChat(db, id, [req.user.sub], now);
+    // Организатору — ответ ведущего (повторное нажатие той же кнопки не дублирует).
+    const event = await findEvent(db, id);
+    if (event && before?.status !== row.status && event.organizerId !== req.user.sub) {
+      await enqueueNow(
+        db,
+        [
+          {
+            userId: event.organizerId,
+            kind: 'host_answered',
+            eventId: id,
+            payload: { hostId: req.user.sub, answer: row.status },
+          },
+        ],
+        now,
+      );
+    }
     return { status: row.status };
   });
 

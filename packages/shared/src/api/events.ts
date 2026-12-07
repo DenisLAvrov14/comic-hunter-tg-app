@@ -1,5 +1,13 @@
 import { z } from 'zod';
-import { ComedianExperience, IsoDate, Photo, ProfileLink, Trip } from './profiles';
+import {
+  ComedianExperience,
+  ComedianLanguage,
+  comedianLanguages,
+  IsoDate,
+  Photo,
+  ProfileLink,
+  Trip,
+} from './profiles';
 
 export const eventFormats = ['open_mic', 'showcase', 'concert', 'other', 'tryout', 'paid'] as const;
 export const EventFormat = z.enum(eventFormats);
@@ -66,6 +74,13 @@ const EventFields = z.object({
   title: z.string().trim().min(1).max(120),
   format: EventFormat,
   formatNote: z.string().trim().max(120).nullable().optional(),
+  /** Языки выступлений; хотя бы один. Порядок — как в comedianLanguages. */
+  languages: z
+    .array(ComedianLanguage)
+    .min(1)
+    .max(comedianLanguages.length)
+    .transform((xs) => comedianLanguages.filter((l) => xs.includes(l)))
+    .default(['ru']),
   startsAtLocal: LocalDateTime,
   endsAtLocal: LocalDateTime.nullable().optional(),
   slotsCount: z.number().int().min(1).max(50),
@@ -113,6 +128,7 @@ export const EventSummary = z.object({
   title: z.string(),
   format: EventFormat,
   formatNote: z.string().nullable(),
+  languages: z.array(ComedianLanguage),
   status: EventStatus,
   startsAt: z.string(),
   endsAt: z.string().nullable(),

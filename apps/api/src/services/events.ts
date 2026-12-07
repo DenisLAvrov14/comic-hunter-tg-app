@@ -37,7 +37,7 @@ import type {
   MyParticipation,
   ScheduleConflict,
 } from '@standup/shared';
-import { ru } from '@standup/shared';
+import { comedianLanguages, ru } from '@standup/shared';
 import { ApiError } from '../errors';
 import type { FileStorage } from '../storage';
 
@@ -58,6 +58,7 @@ export function toEventSummary(r: EventWithRefs): EventSummary {
     title: r.event.title,
     format: r.event.format,
     formatNote: r.event.formatNote,
+    languages: comedianLanguages.filter((l) => r.event.languages.includes(l)),
     status: r.event.status,
     startsAt: r.event.startsAt.toISOString(),
     endsAt: r.event.endsAt?.toISOString() ?? null,

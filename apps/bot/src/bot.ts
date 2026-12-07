@@ -24,6 +24,7 @@ import {
   type Db,
 } from '@standup/db';
 import {
+  chatTitleForEvent,
   eventChatInvitees,
   inviteToEventChat,
   mayJoinEventChat,
@@ -55,6 +56,9 @@ function toMarkup(rows: InlineButton[][] = []): InlineKeyboardMarkup {
   };
 }
 
+/** Группа считается новой, пока в ней не больше стольких участников (организатор и бот). */
+const FRESH_CHAT_MEMBERS = 3;
+
 export function createBot(config: BotConfig, db: Db, log: Logger) {
   const bot = new Bot(config.BOT_TOKEN);
   const t = ru.bot;
@@ -85,7 +89,7 @@ export function createBot(config: BotConfig, db: Db, log: Logger) {
 
   // --- Чат события ---
 
-  /** Права бота в чате события: только приглашать (и одобрять заявки). */
+  /** Права бота в чате события: приглашать (и одобрять заявки) и вести название группы. */
   const chatRights: ChatAdministratorRights = {
     is_anonymous: false,
     can_manage_chat: true,
@@ -93,7 +97,7 @@ export function createBot(config: BotConfig, db: Db, log: Logger) {
     can_manage_video_chats: false,
     can_restrict_members: false,
     can_promote_members: false,
-    can_change_info: false,
+    can_change_info: true,
     can_invite_users: true,
     can_post_stories: false,
     can_edit_stories: false,
@@ -153,6 +157,19 @@ export function createBot(config: BotConfig, db: Db, log: Logger) {
       log.warn({ err, eventId: event.id }, 'event chat invite link failed');
       return ctx.reply(t.chat.failed, done);
     }
+    // Новая группа (в ней только организатор и бот) — называем по событию: дата, время,
+    // площадка, название. Обжитую группу организатора не переименовываем.
+    let titleAuto = false;
+    try {
+      if ((await ctx.api.getChatMemberCount(shared.chat_id)) <= FRESH_CHAT_MEMBERS) {
+        const auto = await chatTitleForEvent(db, event.id);
+        if (auto && auto !== title) await ctx.api.setChatTitle(shared.chat_id, auto);
+        if (auto) title = auto;
+        titleAuto = !!auto;
+      }
+    } catch (err) {
+      log.warn({ err, eventId: event.id }, 'event chat rename failed');
+    }
     const now = new Date();
     const invitees = await db.transaction(async (tx) => {
       const [chat] = await tx
@@ -165,7 +182,12 @@ export function createBot(config: BotConfig, db: Db, log: Logger) {
         .returning();
       await tx
         .update(schema.events)
-        .set({ chatId: chat!.id, chatInviteLink: link, chatRequestId: null })
+        .set({
+          chatId: chat!.id,
+          chatInviteLink: link,
+          chatRequestId: null,
+          chatTitleAuto: titleAuto,
+        })
         .where(and(eq(schema.events.id, event.id)));
       const ids = await eventChatInvitees(tx, event.id);
       await inviteToEventChat(tx, event.id, ids, now);

@@ -155,6 +155,20 @@
       "when": 1796451126960,
       "tag": "0021_flippant_whistler",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1796630344412,
+      "tag": "0022_tough_dormammu",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796630424569,
+      "tag": "0023_shocking_banshee",
+      "breakpoints": true
     }
   ]
 }

@@ -158,6 +158,89 @@ describe.skipIf(!TEST_DATABASE_URL)('API состав (Postgres)', () => {
     ).toBe(404);
   });
 
+  it('организатору приходят ответы на приглашения: принял, отказался, ведущий ответил', async () => {
+    const orgNotices = async (
+      kind: 'invitation_accepted' | 'invitation_declined' | 'host_answered',
+    ) =>
+      ctx.db
+        .select()
+        .from(schema.scheduledNotifications)
+        .where(
+          and(
+            eq(schema.scheduledNotifications.userId, org.userId),
+            eq(schema.scheduledNotifications.kind, kind),
+          ),
+        );
+    // Трое приняли приглашения в beforeAll, ведущий — в первом тесте.
+    expect(await orgNotices('invitation_accepted')).toHaveLength(3);
+    expect((await orgNotices('host_answered')).map((n) => n.payload)).toEqual([
+      { hostId: host.userId, answer: 'accepted' },
+    ]);
+
+    // Второе событие: комик отказывается — организатору уведомление, в составе — среди отказавшихся.
+    const other = (
+      await org.call('POST', '/events', {
+        venueId,
+        title: `Второе ${base}`,
+        format: 'open_mic',
+        startsAtLocal: `${day}T23:00`,
+        slotsCount: 3,
+        setMinutes: 5,
+      })
+    ).json().id as string;
+    const sent = (
+      await org.call('POST', `/events/${other}/invitations`, { comedianIds: [comics[4]!.userId] })
+    ).json();
+    expect(sent.invited).toEqual([comics[4]!.userId]);
+    const inbox = (await comics[4]!.call('GET', '/me/inbox')).json();
+    const inv = inbox.invitations.find((i: { event: { id: string } }) => i.event.id === other);
+    await act(comics[4]!, inv.participation.id, 'decline');
+    expect(await orgNotices('invitation_declined')).toHaveLength(1);
+    const l = (await org.call('GET', `/events/${other}/lineup`)).json();
+    expect(l.closed).toMatchObject([{ status: 'declined', source: 'invitation' }]);
+
+    await ctx.db
+      .update(schema.users)
+      .set({ botStarted: true })
+      .where(eq(schema.users.id, org.userId));
+    const rendered = await ctx.deliver();
+    expect(rendered.sent).toBeGreaterThan(0);
+    const texts = ctx.sender.sent.map((m) => m.text);
+    expect(texts.some((x) => x.includes('Отказ от приглашения: Комик4'))).toBe(true);
+    expect(texts.some((x) => x.includes('Будет вести: Ведущий'))).toBe(true);
+  });
+
+  it('язык выступления и название группы события, которое ведёт бот', async () => {
+    const id = (
+      await org.call('POST', '/events', {
+        venueId,
+        title: `Языки ${base}`,
+        format: 'open_mic',
+        startsAtLocal: `${day}T21:00`,
+        slotsCount: 3,
+        setMinutes: 5,
+      })
+    ).json().id as string;
+    expect((await org.call('GET', `/events/${id}`)).json().languages).toEqual(['ru']);
+    const patched = await org.call('PATCH', `/events/${id}`, { languages: ['en', 'kk'] });
+    expect(patched.json().languages).toEqual(['en', 'kk']);
+    expect((await org.call('PATCH', `/events/${id}`, { languages: [] })).statusCode).toBe(400);
+
+    // Группа подключена ботом и названа по событию — правка события переименовывает её.
+    const [chat] = await ctx.db
+      .insert(schema.telegramChats)
+      .values({ telegramChatId: -1_000_000 - base, title: 'старое', type: 'supergroup' })
+      .returning();
+    await ctx.db
+      .update(schema.events)
+      .set({ chatId: chat!.id, chatInviteLink: 'https://t.me/+x', chatTitleAuto: true })
+      .where(eq(schema.events.id, id));
+    await org.call('PATCH', `/events/${id}`, { title: 'Большой концерт' });
+    const renamed = ctx.poster.titles.find((x) => x.chatId === chat!.telegramChatId);
+    expect(renamed?.title).toMatch(/^\d{1,2} [а-я]{3}, 21:00 · Зал \d+ · Большой концерт$/);
+    await ctx.db.delete(schema.telegramChats).where(eq(schema.telegramChats.id, chat!.id));
+  });
+
   it('организатор и ведущий меняют порядок одновременно → второй получает конфликт версии', async () => {
     await org.call('PUT', `/events/${eventId}/staff/${host.userId}`, { permissions: allPerms });
     const l = await lineup();

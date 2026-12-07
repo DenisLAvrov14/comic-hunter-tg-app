@@ -13,7 +13,7 @@ import {
 } from '@standup/notify';
 import { loadConfig } from './config';
 
-// Уведомления (SPEC §7.1): планировщик раз в минуту забирает созревшие строки
+// Уведомления (SPEC §7.1): планировщик раз в несколько секунд забирает созревшие строки
 // scheduled_notifications и ставит в очередь; отправитель шлёт с троттлингом.
 const config = loadConfig();
 const log = pino({ level: config.LOG_LEVEL });

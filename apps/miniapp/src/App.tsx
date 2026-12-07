@@ -27,9 +27,11 @@ const t = ru.app;
  * a_venues → админка (новая площадка на проверке).
  */
 function startTarget(param: string | null): string | null {
-  const m = /^([ejia])_([A-Za-z0-9_-]{1,64})$/.exec(param ?? '');
+  const m = /^([ejiam])_([A-Za-z0-9_-]{1,64})$/.exec(param ?? '');
   if (!m) return null;
   if (m[1] === 'e') return `/events/${m[2]}`;
+  // Организатору из уведомлений об ответах на приглашения.
+  if (m[1] === 'm') return `/events/${m[2]}/manage?tab=invitations`;
   if (m[1] === 'j') return `/join/${m[2]}`;
   if (m[1] === 'a') return '/admin';
   return '/inbox';

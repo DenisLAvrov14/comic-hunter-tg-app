@@ -11,7 +11,7 @@ import {
   type User,
   type Venue,
 } from '@standup/db';
-import { computeSlotWindows, localDate } from '@standup/domain';
+import { computeSlotWindows, isActive, localDate } from '@standup/domain';
 import { ru } from '@standup/shared';
 import { dateTime, time } from './format';
 import { appLink, type LinkConfig } from './links';
@@ -116,6 +116,25 @@ async function organizerName(db: DbOrTx, userId: string) {
 function openButton(links: LinkConfig, startParam: string): InlineButton[] {
   const url = appLink(links, startParam);
   return url ? [{ text: t.open, url }] : [];
+}
+
+/** Кнопка на экран управления событием (организатору). */
+function manageButton(links: LinkConfig, eventId: string): InlineButton[] {
+  const url = appLink(links, `m_${eventId}`);
+  return url ? [{ text: t.openLineup, url }] : [];
+}
+
+/** Кто ответил на приглашение вести (host_answered). */
+const hostId = (n: ScheduledNotification) => String(n.payload.hostId ?? '');
+
+async function userName(db: DbOrTx, userId: string) {
+  const [row] = await db
+    .select({ first: users.firstName, last: users.lastName, username: users.telegramUsername })
+    .from(users)
+    .where(eq(users.id, userId));
+  if (!row) return '—';
+  const name = [row.first, row.last].filter(Boolean).join(' ');
+  return row.username ? `${name} (@${row.username})` : name;
 }
 
 const ended = (e: Event) => e.status === 'cancelled' || e.status === 'finished';
@@ -241,6 +260,7 @@ export async function renderNotification(
     n.kind === 'event_cancelled' ||
     n.kind === 'event_changed' ||
     n.kind === 'host_invitation' ||
+    n.kind === 'host_answered' ||
     n.kind === 'event_chat_invite'
   ) {
     const e = n.eventId ? await loadEvent(db, n.eventId) : undefined;
@@ -271,6 +291,19 @@ export async function renderNotification(
           ],
           open,
         ]);
+      }
+      case 'host_answered': {
+        // Ответ ведущего организатору; если ведущего уже убрали или ответ поменялся — молчим.
+        const [staff] = await db
+          .select({ status: eventStaff.status })
+          .from(eventStaff)
+          .where(and(eq(eventStaff.eventId, e.event.id), eq(eventStaff.userId, hostId(n))));
+        if (!staff || staff.status !== n.payload.answer) return { skip: 'changed' };
+        const name = await userName(db, hostId(n));
+        return msg(
+          (staff.status === 'accepted' ? t.hostAccepted : t.hostDeclined)(name, eventLine(e)),
+          [manageButton(links, e.event.id)],
+        );
       }
       case 'event_cancelled':
         return msg(t.eventCancelled(eventLine(e)));
@@ -364,6 +397,19 @@ export async function renderNotification(
     case 'lineup_position_changed':
       if (p.status !== 'accepted') return { skip: 'not_in_lineup' };
       return msg(t.positionChanged(gig), [open]);
+    case 'invitation_accepted':
+    case 'invitation_declined': {
+      const ok = n.kind === 'invitation_accepted' ? p.status === 'accepted' : !isActive(p.status);
+      if (!ok) return { skip: 'changed' };
+      const c = await comedianName(db, p.comedianId);
+      return msg(
+        (n.kind === 'invitation_accepted' ? t.invitationAccepted : t.invitationDeclined)(
+          c.name,
+          gig,
+        ),
+        [manageButton(links, g.event.id)],
+      );
+    }
     case 'counter_proposal_received': {
       if (p.status !== 'counter_proposed') return { skip: 'answered' };
       const c = await comedianName(db, p.comedianId);

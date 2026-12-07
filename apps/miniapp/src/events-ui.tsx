@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   ru,
+  type ComedianLanguage,
   type EventSummary,
   type ParticipationAction,
   type ScheduleConflict,
@@ -56,6 +57,16 @@ export function HostAnswer({ eventId, status }: { eventId: string; status: Staff
   );
 }
 
+/** «RU · KZ» — языки события коротко. */
+export function languagesShort(languages: readonly ComedianLanguage[]): string {
+  return languages.map((l) => t.languagesShort[l]).join('/');
+}
+
+/** «русский, казахский» */
+export function languagesLong(languages: readonly ComedianLanguage[]): string {
+  return languages.map((l) => t.languages[l].toLowerCase()).join(', ');
+}
+
 export function EventCard({
   e,
   to,
@@ -77,7 +88,7 @@ export function EventCard({
       <span className="event-when">{formatDateTime(e.startsAt, e.timezone)}</span>
       <strong>{e.title}</strong>
       <span className="hint">
-        {t.formats[e.format]} · {e.venue.name}
+        {t.formats[e.format]} · {languagesShort(e.languages)} · {e.venue.name}
         {city ? `, ${city}` : ''}
       </span>
       <span className="hint">

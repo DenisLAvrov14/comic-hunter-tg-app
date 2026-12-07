@@ -10,8 +10,8 @@ const EnvSchema = z.object({
     .transform((v) => v.replace(/^@/, '')),
   MINIAPP_SHORT_NAME: z.string().default(''),
   LOG_LEVEL: z.string().default('info'),
-  /** Период планировщика (SPEC: раз в минуту). */
-  SCHEDULER_TICK_MS: z.coerce.number().int().min(1000).default(60_000),
+  /** Период планировщика: мгновенные уведомления (приглашения, отказы) уходят за секунды. */
+  SCHEDULER_TICK_MS: z.coerce.number().int().min(1000).default(3_000),
   // Google Календарь (те же значения, что у API). Не заданы — синхронизации нет.
   PUBLIC_BASE_URL: z.string().default('http://localhost:8080'),
   GOOGLE_CLIENT_ID: z.string().default(''),

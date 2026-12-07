@@ -287,6 +287,9 @@ export const notificationKindEnum = pgEnum('notification_kind', [
   'venue_rejected',
   'admin_granted',
   'event_chat_invite',
+  'invitation_accepted',
+  'invitation_declined',
+  'host_answered',
 ]);
 export const notificationStatusEnum = pgEnum('notification_status', [
   'pending',
@@ -310,6 +313,8 @@ export const events = pgTable(
     title: text('title').notNull(),
     format: eventFormatEnum('format').notNull(),
     formatNote: text('format_note'),
+    /** Языки выступлений: ru, kk, en (как у комиков). */
+    languages: jsonb('languages').$type<string[]>().notNull().default(['ru']),
     startsAt: timestamp('starts_at', { withTimezone: true }).notNull(),
     endsAt: timestamp('ends_at', { withTimezone: true }),
     // Конец окна события: ends_at или расчёт по слотам (eventWindow из domain).
@@ -333,6 +338,8 @@ export const events = pgTable(
     chatInviteLink: text('chat_invite_link'),
     /** request_id кнопки «Выбрать группу», которую бот прислал организатору (int32). */
     chatRequestId: integer('chat_request_id'),
+    /** Название группы ведёт бот: «дата, время · площадка · событие», обновляется при правках. */
+    chatTitleAuto: boolean('chat_title_auto').notNull().default(false),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

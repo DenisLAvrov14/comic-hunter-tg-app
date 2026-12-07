@@ -2,6 +2,8 @@
 // Ссылка — с заявкой на вступление; бот одобряет её только участникам события.
 import { and, eq, inArray, schema, type DbOrTx } from '@standup/db';
 import { CHAT_PARTICIPATION_STATUSES } from '@standup/domain';
+import { time } from './format';
+import type { ChatPoster } from './sender';
 
 const { scheduledNotifications: sn, participations, eventStaff, events, telegramChats } = schema;
 
@@ -88,4 +90,69 @@ export async function mayJoinEventChat(
     )
     .limit(1);
   return !!s;
+}
+
+/** Лимит Telegram на название группы. */
+const CHAT_TITLE_MAX = 128;
+
+/**
+ * Название группы события: «12 дек, 20:00 · Площадка · Название» — в таймзоне площадки.
+ * Длинное название события обрезается, дата и площадка остаются.
+ */
+export function eventChatTitle(e: {
+  title: string;
+  startsAt: Date;
+  timezone: string;
+  venueName: string;
+}): string {
+  const day = new Intl.DateTimeFormat('ru-RU', {
+    timeZone: e.timezone,
+    day: 'numeric',
+    month: 'short',
+  })
+    .format(e.startsAt)
+    .replace('.', '');
+  const head = `${day}, ${time(e.startsAt, e.timezone)} · ${e.venueName} · `;
+  const room = Math.max(CHAT_TITLE_MAX - head.length, 10);
+  const title = e.title.length > room ? `${e.title.slice(0, room - 1)}…` : e.title;
+  return `${head}${title}`.slice(0, CHAT_TITLE_MAX);
+}
+
+/** Название группы для события из базы (null — события или площадки нет). */
+export async function chatTitleForEvent(db: DbOrTx, eventId: string): Promise<string | null> {
+  const [row] = await db
+    .select({ event: events, venue: schema.venues })
+    .from(events)
+    .innerJoin(schema.venues, eq(schema.venues.id, events.venueId))
+    .where(eq(events.id, eventId));
+  if (!row) return null;
+  return eventChatTitle({
+    title: row.event.title,
+    startsAt: row.event.startsAt,
+    timezone: row.venue.timezone,
+    venueName: row.venue.name,
+  });
+}
+
+/**
+ * После правки события — обновить название его группы, если его ведёт бот (chat_title_auto).
+ * В Telegram идём, только если название действительно поменялось.
+ */
+export async function refreshEventChatTitle(
+  db: DbOrTx,
+  poster: Pick<ChatPoster, 'setTitle'>,
+  eventId: string,
+): Promise<void> {
+  const [row] = await db
+    .select({ auto: events.chatTitleAuto, chat: telegramChats })
+    .from(events)
+    .innerJoin(telegramChats, eq(telegramChats.id, events.chatId))
+    .where(eq(events.id, eventId));
+  if (!row?.auto) return;
+  const title = await chatTitleForEvent(db, eventId);
+  if (!title || title === row.chat.title) return;
+  const r = await poster.setTitle(row.chat.telegramChatId, title);
+  if (r.status === 'ok') {
+    await db.update(telegramChats).set({ title }).where(eq(telegramChats.id, row.chat.id));
+  }
 }

@@ -150,6 +150,8 @@ export const ru = {
     },
     regions: { RU: 'Россия', CA: 'Центральная Азия', EU: 'Европа' },
     languages: { ru: 'Русский', en: 'Английский', kk: 'Казахский' },
+    /** Коротко — на карточках событий. */
+    languagesShort: { ru: 'RU', en: 'EN', kk: 'KZ' },
     linkTypes: {
       video: 'Видео',
       telegram: 'Telegram',
@@ -396,6 +398,7 @@ export const ru = {
       venue: 'Площадка',
       when: 'Когда',
       set: (set: number, gap: number) => `Сет ${set} мин${gap ? `, пауза ${gap} мин` : ''}`,
+      language: (list: string) => `Язык: ${list}`,
       conditions: 'Условия',
       lineup: 'Состав',
       lineupHidden: 'Организатор не показывает состав.',
@@ -448,6 +451,8 @@ export const ru = {
       title: 'Название',
       format: 'Формат',
       formatNote: 'Уточнение формата',
+      languages: 'Язык выступления',
+      languagesHint: 'Можно выбрать несколько, если вечер на нескольких языках.',
       venue: 'Площадка',
       venuePlaceholder: 'Выберите площадку',
       noVenues: 'В этом городе нет площадок — добавьте в разделе «Площадки».',
@@ -482,7 +487,9 @@ export const ru = {
         invitations: 'Позвали',
         reserve: 'Резерв',
       },
-      invite: 'Пригласить',
+      invite: 'Пригласить комиков',
+      inviteHint:
+        'Выберите комиков — им придёт сообщение в бот с кнопками «Принять» и «Отказаться». Ответы — во вкладке «Позвали», и бот напишет вам о каждом.',
       edit: 'Изменить',
       duplicate: 'Копия на неделю вперёд',
       cancel: 'Удалить событие',
@@ -540,7 +547,16 @@ export const ru = {
       noHosts: 'Нет пользователей с ролью ведущего.',
       removeHost: 'Убрать',
       hostStatuses: { invited: 'ждёт ответа', accepted: 'ведёт', declined: 'отказался' },
-      closedInvitations: 'Отказались и без ответа',
+      closedInvitations: 'Без ответа и отозванные',
+      declinedTitle: 'Отказались',
+      waitingTitle: 'Ждут ответа',
+      noInvitations: 'Пока никого не позвали. Нажмите «Пригласить комиков» выше.',
+      summary: {
+        total: 'позвали',
+        waiting: 'ждут ответа',
+        accepted: 'приняли',
+        declined: 'отказались',
+      },
       noAnswer: 'не ответил до начала',
       declinedInvite: 'отказался',
     },
@@ -694,14 +710,19 @@ export const ru = {
       languages: (list: string) => `Языки: ${list}`,
       freeOnly: 'Только свободные в это время',
       submit: (n: number) => (n > 0 ? `Пригласить (${n})` : 'Выберите комиков'),
-      result: (invited: number, skipped: number, auto: number) =>
-        [
-          `Приглашено: ${invited}`,
-          auto ? `сразу в составе по их правилу автопринятия: ${auto}` : '',
-          skipped ? `уже участвуют: ${skipped}` : '',
-        ]
-          .filter(Boolean)
-          .join(', '),
+      sentTitle: (n: number) => `Приглашения отправлены: ${n}`,
+      sentHint:
+        'Комикам пришло сообщение в бот. Когда ответят — бот напишет вам, а здесь, во вкладке «Позвали», будет видно, кто принял и кто отказался.',
+      sentAuto: (n: number) => `Сразу в составе по их правилу автопринятия: ${n}`,
+      sentSkipped: (n: number) => `Уже были в событии, повторно не звали: ${n}`,
+      nothingSent: 'Никого не пригласили: все выбранные уже в событии.',
+      already: {
+        invited: 'уже позвали',
+        counter_proposed: 'уже позвали',
+        pending: 'подал заявку',
+        accepted: 'в составе',
+        reserve: 'в резерве',
+      } as Record<string, string>,
       empty: 'Никого не нашли.',
     },
     required: 'Заполните обязательные поля',
@@ -734,6 +755,7 @@ export const ru = {
     when: (when: string) => `📅 ${when}`,
     venue: (name: string, address: string) => `📍 ${name}, ${address}`,
     format: (format: string, slots: number) => `${format} · мест в составе: ${slots}`,
+    language: (list: string) => `🗣 Язык: ${list}`,
     organizer: (name: string) => `Организатор: ${name}`,
     conditions: (text: string) => `Условия: ${text}`,
     open: '🎙 Набор открыт — записывайтесь!',
@@ -842,6 +864,14 @@ export const ru = {
     newApplications: (count: number, gig: string) => `📝 Новые заявки: ${count}\n\n${gig}`,
     hostInvitation: (organizer: string, event: string) =>
       `🎙 ${organizer} зовёт вас ведущим\n\n${event}`,
+    // Организатору — ответы на его приглашения. Без рода: «Приглашение принято: Имя».
+    invitationAccepted: (name: string, gig: string) => `✅ Приглашение принято: ${name}\n\n${gig}`,
+    invitationDeclined: (name: string, gig: string) =>
+      `❌ Отказ от приглашения: ${name}\n\n${gig}\n\nВсе отказы — в событии, вкладка «Позвали».`,
+    hostAccepted: (name: string, event: string) => `🎙 Будет вести: ${name}\n\n${event}`,
+    hostDeclined: (name: string, event: string) =>
+      `❌ Отказ вести: ${name}\n\n${event}\n\nМожно позвать другого ведущего в событии.`,
+    openLineup: 'Открыть состав',
     hostReply: {
       accepted: 'Готово: вы ведущий этого события ✅',
       declined: 'Записали: вы отказались вести.',

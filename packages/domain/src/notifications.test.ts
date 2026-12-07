@@ -213,9 +213,12 @@ describe('noticesForTransition', () => {
       ['counter_proposal_received→organizer'],
     ],
     ['accepted', 'withdrawn', 'withdraw', 'comedian', ['withdrawal_alert→event_staff']],
+    // Ответ на приглашение — организатору.
+    ['invited', 'accepted', 'accept', 'comedian', ['invitation_accepted→organizer']],
+    ['invited', 'declined', 'decline', 'comedian', ['invitation_declined→organizer']],
+    ['invited', 'withdrawn', 'withdraw', 'comedian', ['invitation_declined→organizer']],
+    ['counter_proposed', 'withdrawn', 'withdraw', 'comedian', ['invitation_declined→organizer']],
     // Реакции самого комика без последствий для состава — без уведомлений.
-    ['invited', 'accepted', 'accept', 'comedian', []],
-    ['invited', 'declined', 'decline', 'comedian', []],
     ['pending', 'withdrawn', 'withdraw', 'comedian', []],
     ['reserve', 'accepted', 'accept', 'comedian', []],
     ['pending', 'pending', 'accept', 'organizer', []],

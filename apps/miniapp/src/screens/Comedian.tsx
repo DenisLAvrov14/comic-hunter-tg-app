@@ -16,6 +16,7 @@ import {
   ConflictPrompt,
   EventCard,
   HostAnswer,
+  languagesLong,
   useParticipationAction,
 } from '../events-ui';
 import { formatDateTime } from '../format';
@@ -167,6 +168,7 @@ function EventBody({
             {t.formats[event.format]}
             {event.formatNote ? ` (${event.formatNote})` : ''}
           </span>
+          <span>{t.events.language(languagesLong(event.languages))}</span>
           <span>{t.events.set(event.setMinutes, event.gapMinutes)}</span>
           <span>{t.events.slots(event.acceptedCount, event.slotsCount)}</span>
         </div>

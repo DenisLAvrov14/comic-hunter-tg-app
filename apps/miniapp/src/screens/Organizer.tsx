@@ -1,10 +1,12 @@
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   COMEDIAN_SEARCH_LIMIT,
+  comedianLanguages,
   ru,
   selectableEventFormats,
+  type ComedianLanguage,
   type ComedianSearchItem,
   type EventDetails,
   type EventFormat,
@@ -78,6 +80,7 @@ interface EventDraft {
   title: string;
   format: EventFormat;
   formatNote: string;
+  languages: ComedianLanguage[];
   date: string;
   startTime: string;
   /** Конец и паузу в форме не спрашиваем; у старых событий значения сохраняются. */
@@ -97,6 +100,7 @@ function draftFrom(e?: EventDetails): EventDraft {
       title: '',
       format: 'open_mic',
       formatNote: '',
+      languages: ['ru'],
       date: todayLocal(),
       startTime: '20:00',
       endTime: '',
@@ -114,6 +118,7 @@ function draftFrom(e?: EventDetails): EventDraft {
     title: e.title,
     format: e.format,
     formatNote: e.formatNote ?? '',
+    languages: e.languages,
     date: start.date,
     startTime: start.time,
     endTime: e.endsAt ? toLocalParts(e.endsAt, e.timezone).time : '',
@@ -141,6 +146,7 @@ function toInput(d: EventDraft): Omit<EventInput, 'status'> {
     title: d.title.trim(),
     format: d.format,
     formatNote: d.formatNote.trim() || null,
+    languages: d.languages,
     startsAtLocal: `${d.date}T${d.startTime}`,
     endsAtLocal: endLocal(d),
     slotsCount: Number(d.slotsCount),
@@ -205,6 +211,7 @@ function EventForm({ event }: { event?: EventDetails }) {
   const f = t.eventForm;
   const required = useRequired([
     [f.title, d.title.trim() !== ''],
+    [f.languages, d.languages.length > 0],
     [t.fields.city, cityId !== null],
     [f.venue, d.venueId !== ''],
     [f.date, d.date !== ''],
@@ -277,6 +284,30 @@ function EventForm({ event }: { event?: EventDetails }) {
           value={d.formatNote}
           onChange={(v) => set('formatNote', v)}
         />
+        <div className={`field-group${required.isMissing(f.languages) ? ' invalid' : ''}`}>
+          <span className="field-label">{f.languages}</span>
+          <div className="chip-grid">
+            {comedianLanguages.map((l) => (
+              <button
+                key={l}
+                type="button"
+                className={d.languages.includes(l) ? 'chip active' : 'chip'}
+                aria-pressed={d.languages.includes(l)}
+                onClick={() =>
+                  set(
+                    'languages',
+                    d.languages.includes(l)
+                      ? d.languages.filter((x) => x !== l)
+                      : [...d.languages, l],
+                  )
+                }
+              >
+                {t.languages[l]}
+              </button>
+            ))}
+          </div>
+          <span className="field-hint">{f.languagesHint}</span>
+        </div>
       </section>
 
       <section className="card">
@@ -358,7 +389,7 @@ function EventForm({ event }: { event?: EventDetails }) {
 }
 
 /** Город проживания комика и поездка, если она относится к поиску. */
-function ComedianSummary({ c }: { c: ComedianSearchItem }) {
+function ComedianSummary({ c, note }: { c: ComedianSearchItem; note?: string }) {
   const { data: cities = [] } = useCities();
   const cityName = (id: number) => cities.find((x) => x.id === id)?.name ?? '';
   return (
@@ -370,6 +401,7 @@ function ComedianSummary({ c }: { c: ComedianSearchItem }) {
           {t.trips.note(cityName(c.trip.cityId), formatDayRange(c.trip.startsOn, c.trip.endsOn))}
         </span>
       )}
+      {note && <span className="success-text">{note}</span>}
     </span>
   );
 }
@@ -444,7 +476,19 @@ export function ComediansScreen() {
 
 export function InviteScreen() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
+  // Кто уже в событии — отмечаем в списке, повторно позвать нельзя.
+  const lineup = useQuery({ queryKey: ['lineup', id], queryFn: () => api.lineup(id!) });
+  const inEvent = useMemo(() => {
+    const m = new Map<string, string>();
+    const d = lineup.data;
+    if (!d) return m;
+    for (const i of [...d.accepted, ...d.reserve, ...d.applications, ...d.invitations]) {
+      m.set(i.comedian.id, t.invite.already[i.status] ?? '');
+    }
+    return m;
+  }, [lineup.data]);
   const [q, setQ] = useState('');
   const [freeOnly, setFreeOnly] = useState(true);
   const [selected, setSelected] = useState<string[]>([]);
@@ -462,10 +506,21 @@ export function InviteScreen() {
   });
   const invite = useMutation({
     mutationFn: () => api.invite(id!, selected),
-    onSuccess: () => {
-      haptic('success');
+    onSuccess: (result) => {
       setSelected([]);
       void queryClient.invalidateQueries({ queryKey: ['lineup', id] });
+      void queryClient.invalidateQueries({ queryKey: ['events'] });
+      if (result.invited.length === 0) {
+        haptic('error');
+        window.scrollTo(0, 0);
+        return;
+      }
+      haptic('success');
+      // Назад к событию, во вкладку «Позвали», с итогом наверху.
+      navigate(`/events/${id}/manage?tab=invitations`, {
+        replace: true,
+        state: { invited: result },
+      });
     },
     onError: () => haptic('error'),
   });
@@ -487,14 +542,8 @@ export function InviteScreen() {
         <input type="checkbox" checked={freeOnly} onChange={(e) => setFreeOnly(e.target.checked)} />
         <span>{t.invite.freeOnly}</span>
       </label>
-      {invite.data && (
-        <p className="success">
-          {t.invite.result(
-            invite.data.invited.length,
-            invite.data.skipped.length,
-            invite.data.autoAccepted.length,
-          )}
-        </p>
+      {invite.data && invite.data.invited.length === 0 && (
+        <p className="error">{t.invite.nothingSent}</p>
       )}
       <ErrorText error={invite.error ?? search.error} />
       {search.data?.length === COMEDIAN_SEARCH_LIMIT && (
@@ -508,10 +557,13 @@ export function InviteScreen() {
         <div className="list">
           {search.data?.map((c) => (
             <div key={c.id} className="stack">
-              <label className={`pick${selected.includes(c.id) ? ' selected' : ''}`}>
+              <label
+                className={`pick${selected.includes(c.id) ? ' selected' : ''}${inEvent.has(c.id) ? ' muted' : ''}`}
+              >
                 <input
                   type="checkbox"
                   checked={selected.includes(c.id)}
+                  disabled={inEvent.has(c.id)}
                   onChange={() => toggle(c.id)}
                 />
                 {c.photoUrl ? (
@@ -519,7 +571,7 @@ export function InviteScreen() {
                 ) : (
                   <span className="avatar" />
                 )}
-                <ComedianSummary c={c} />
+                <ComedianSummary c={c} note={inEvent.get(c.id)} />
                 <button
                   className="link-button"
                   onClick={() => setOpened(opened === c.id ? null : c.id)}
